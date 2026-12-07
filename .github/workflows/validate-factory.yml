@@ -1,0 +1,17 @@
+name: Validar Fábrica de IA
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+
+jobs:
+  validate:
+    name: Validar Skills, Prompts, KB e Scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Validar estrutura, YAML, sincronização e segurança
+        run: bash ./validate.sh

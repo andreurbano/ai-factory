@@ -1,0 +1,20 @@
+# Arquivos temporários e backups locais
+*.bak
+*.tmp
+*.log
+*.swp
+*~
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+
+# Ambientes locais e segredos (nunca versionar)
+.env
+.env.*
+config-local.sh
+*.pem
+*.key
+
+# Cache Python
+__pycache__/
+*.pyc
