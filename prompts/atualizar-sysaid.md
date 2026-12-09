@@ -23,9 +23,11 @@ Executar o fluxo completo pós-abertura de chamados no SYSAID seguindo a skill `
 5. **Lançar Atividades no SYSAID (`/browser`):**
    - Para cada chamado aprovado (`SREdit.jsp?id=<ID>`), abra a aba **`Atividades`**, confira anti-duplicidade (`Todas as atividades`), adicione cada atividade via **`Novo`** (usando o *jQuery UI DateTimePicker* `DD-MM-YYYY HH:MM:SS` + `Done` para calcular `Total`, `Descrição`, `Usuário = Andre Urbano` e **`Add Activity`**).
    - Clique obrigatoriamente em **`Aplicar`** (ou **`Salvar`**) no topo do chamado e confirme pós-recarregamento que `Todas as atividades` e `Tempo total` persistiram.
-6. **Redigir e (se aprovado) preencher a aba `Solução`:**
+6. **Redigir e (se aprovado) preencher a aba `Solução` + re-sincronizar datas pós-salvamento:**
    - Redija a **Solução** em português do Brasil seguindo o padrão de `knowledge-base/sysaid-fluxo-atendimento.md` (resumo da entrega, entregas realizadas em tópicos, evidências/commit/validações, total de horas registradas na aba Atividades e prontidão para validação).
-   - Se o usuário aprovar o preenchimento direto no SYSAID, grave no campo **`Solução`** da aba **`Solução`**, clique em **`Aplicar`**/`Salvar` (ajustando o `Status` apenas se autorizado) e sincronize eventual mudança de `Status`/`DtModificao` em `MonitorDeTarefas`.
+   - Se o usuário aprovar o preenchimento direto no SYSAID, grave no campo **`Solução`** da aba **`Solução`**, ajuste o `Status` somente se autorizado e clique em **`Aplicar`**/`Salvar`.
+   - Caso o SYSAID exiba o modal *"Deseja inserir detalhes do Registro de Serviço na base de conhecimentos/perguntas frequentes?"*, clique sempre em **`NÃO`** (salvo instrução contrária).
+   - **Re-sincronização final obrigatória:** após o recarregamento do chamado salvo, releia os 4 campos de data exibidos no SYSAID (`Data de solicitação` → `DtSolicitacao`, `Data de modificação` → `DtModificao`, `Data de encerramento` → `DtEncerramento`, `Prazo de SLA` → `DtPrazoSLA`) + `Status` e atualize a linha correspondente em `MonitorDeTarefas` via `gsheets mutate batch`, validando o recálculo de `DuracaoTarefa` e `DuracaoTarefaTexto`.
 
 # Regras
 - Responda sempre em **português do Brasil**.

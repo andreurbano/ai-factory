@@ -23,4 +23,7 @@ Convenções operacionais para acompanhamento, lançamento de horas (Atividades)
      3. **Validação e evidências:** testes executados, referência de commit/repositório e total de horas registradas na aba Atividades.
      4. **Status / Próximo passo:** indicar prontidão para validação pelo solicitante (ou observações de homologação/produção).
    - **Segurança:** nunca incluir senhas, tokens, chaves privadas ou dados pessoais sensíveis (PII) no texto da Solução.
-5. **Encerramento / Validação:** somente alterar o `Status` (ex.: para `Em Validação pelo Solicitante` ou `Encerrado`) mediante confirmação explícita do responsável pelo chamado, mantendo o mesmo status sincronizado em `MonitorDeTarefas`.
+5. **Encerramento / Validação e Re-sincronização Pós-Salvamento:**
+   - Somente alterar o `Status` (ex.: para `Em Validação pelo Solicitante` ou `Encerrado`) mediante confirmação explícita do responsável pelo chamado.
+   - Ao alterar o `Status` para `Em Validação pelo Solicitante` e salvar, o SYSAID exibe o modal *"Deseja inserir detalhes do Registro de Serviço na base de conhecimentos/perguntas frequentes?"*: responder sempre **`NÃO`** (salvo orientação expressa em contrário).
+   - **Regra obrigatória pós-salvamento:** após salvar a `Solução` e/ou alteração de `Status`, o SYSAID atualiza automaticamente **`Data de modificação`** e preenche **`Data de encerramento`** (quando entra em `Em Validação pelo Solicitante`/`Encerrado`). Sempre reler e re-sincronizar os 4 campos (`Data de solicitação` → `DtSolicitacao`, `Data de modificação` → `DtModificao`, `Data de encerramento` → `DtEncerramento`, `Prazo de SLA` → `DtPrazoSLA`) + `Status` na planilha `MonitorDeTarefas`.

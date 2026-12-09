@@ -70,5 +70,7 @@ Disponível para validação pelo solicitante.
 2. Após aprovação:
    - Abrir a aba **`Solução`** no chamado (`SREdit.jsp?id=<ID>`).
    - Preencher o campo **`Solução`** (verificando se já existe texto prévio para não sobrescrever informação importante sem avisar).
-   - Somente alterar o **`Status`** (ex.: para `Em Validação pelo Solicitante`) se o usuário tiver aprovado explicitamente — e, se alterar, refletir o novo `Status` (e `DtModificao`/`DtEncerramento`, se aplicável) em `MonitorDeTarefas`.
-   - Clicar em **`Aplicar`** / **`Salvar`** e confirmar a persistência pós-recarregamento.
+   - Somente alterar o **`Status`** (ex.: para `Em Validação pelo Solicitante` ou `Em Atendimento`) se o usuário tiver aprovado explicitamente.
+   - Clicar em **`Aplicar`** / **`Salvar`**:
+     - **Popup de Base de Conhecimento do SYSAID:** ao mudar o `Status` para `Em Validação pelo Solicitante`, o SYSAID exibe o modal *"Deseja inserir detalhes do Registro de Serviço na base de conhecimentos/perguntas frequentes?"* — clicar sempre em **`NÃO`** (salvo instrução contrária).
+   - **Re-sincronização obrigatória pós-reload:** após o recarregamento confirmar a persistência da `Solução` e do novo `Status`, ler novamente os 4 campos exatos exibidos no chamado (`Data de solicitação`, `Data de modificação`, `Data de encerramento` — preenchida automaticamente pelo SYSAID ao entrar em validação/encerramento — e `Prazo de SLA`) e atualizar `Tarefas` (`C:F` e `H`) em `MonitorDeTarefas` via `gsheets mutate batch`, garantindo o recálculo de `DuracaoTarefa` e `DuracaoTarefaTexto`.
