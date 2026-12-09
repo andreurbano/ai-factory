@@ -4,53 +4,41 @@ description: Automação ponta a ponta de controle de tarefas e horas a partir d
 ---
 
 # Objetivo
-Automatizar o ciclo completo de registro de entregas de desenvolvimento:
+Automatizar o ciclo completo de registro de entregas de desenvolvimento com **máxima velocidade e integridade**:
 **Commits Git → Planilha Google Sheets `MonitorDeTarefas` (`Tarefas` + `Atividades`) → Postagem no Microsoft Teams (`Desenvolvimento → Comunicados`) → Fechamento pós-SYSAID.**
 
 ## Pré-requisitos do Ambiente
-- **Google Sheets:** plugin `gsheets` conectado (`gsheets --version` e `gsheets readonly ...` / `gsheets mutate ...`). Ler a skill `gsheets` antes de executar mutações.
+- **Google Sheets:** plugin `gsheets` conectado (`gsheets --version`). Ler a skill `gsheets` antes de executar mutações.
 - **Microsoft Teams Web:** servidor MCP `chrome-devtools` ativo em `~/.gemini/config/mcp_config.json`, com sessão autenticada em `https://teams.cloud.microsoft/`.
 
 ## Carregamento Progressivo (Progressive Disclosure)
-Consulte os detalhes completos apenas quando necessário:
-- Estrutura de abas, IDs, colunas, fórmulas, dropdowns e regras de data da planilha: [references/schema-planilha.md](./references/schema-planilha.md)
-- Padrão oficial da postagem no Microsoft Teams e trava de segurança de envio: [references/template-teams.md](./references/template-teams.md)
+- Cache de `Tabelas`, schema completo e pipeline rápido em 2 gravações: [references/schema-planilha.md](./references/schema-planilha.md)
+- Padrão rápido do Microsoft Teams (2 `@menções` + colagem HTML em 1 passo): [references/template-teams.md](./references/template-teams.md)
+- Gerador local de payloads validados (`raw_batch_prepare.json`, `batch_write.json`, `batch_verify.json`, `teams_body.html`): [scripts/gerar-payloads.py](./scripts/gerar-payloads.py)
 
 ## Regras de Negócio Obrigatórias
-1. **Granularidade:** criar sempre **1 tarefa na aba `Tarefas` para cada commit** do período (em ordem cronológica, do mais antigo para o mais recente).
-2. **Código provisório (`IdSYSAID`):** quando ainda não houver chamado no SYSAID, usar código **numérico** sequencial na faixa `999xxx` (consultar a coluna `B` de `Tarefas` e incrementar a partir do maior `999xxx` existente; se não houver, iniciar em `999001`). Nunca usar texto no `IdSYSAID`.
-3. **Datas de controle SYSAID (`C` a `F`):** quando o chamado ainda não existir no SYSAID, deixar `DtSolicitacao`, `DtModificao`, `DtEncerramento` e `DtPrazoSLA` **em branco**.
-4. **Classificação padrão (`Tarefas`):**
-   - `Projeto` (col `G`): inferir pelo repositório (`ai-factory` / `servicedesk` → `GLPI - Servicedesk`; `ajuda_harpya` → `GLPI - Central de Ajuda Harpya`) e validar contra `Tabelas!S2:S7`.
-   - `Status` (col `H`): usar `" Pendente"` (com espaço inicial exato de `Tabelas!L16` para manter a validação de dados válida) enquanto aguarda abertura no SYSAID.
-   - `ServicoAtividade` (col `I`): padrão `"Analisar, Criar e/ou Alterar Código/Scripts"` (ou outra opção exata de `Tabelas!P2:P12`).
-   - `Atividades Gerada` (col `P`): `"Sim"`.
-5. **Regras de horário (`Atividades`):**
-   - Jornada útil: **08:00 às 17:00**, **sem contabilizar almoço das 12:00 às 13:00** (**8 horas úteis/dia**).
-   - Blocos sempre em **horas redondas** (sem minutos; preferência por blocos de 2h: `08:00–10:00`, `10:00–12:00`, `13:00–15:00`, `15:00–17:00`).
-   - Pular sábados, domingos e feriados cadastrados em `Tabelas!H2:I19`.
-   - Vincular `Atividades.Id_Tarefa` (col `B`) exatamente ao `Tarefas.IdSYSAID` (col `B`).
-6. **Integridade da planilha:**
-   - **Nunca sobrescrever** as colunas de fórmula `N`, `Q` e `R` em `Tarefas`. Sempre copiar a linha-molde (`copy-paste` `PASTE_NORMAL`) antes de gravar `A:M` e `P`.
-   - **Nunca executar comandos destrutivos** (`delete-sheet`, `delete-rows`, `clear`) sem autorização explícita.
-   - Em `Atividades`, copiar o formato da última linha preenchida (`PASTE_FORMAT`) para manter `dd/MM/yyyy` (col `C`) e `dd-mm-yyyy hh:mm:ss` (cols `E:F`) como valores reais `DATE`/`DATE_TIME`, e validar com `inspect-cell`.
-7. **Segurança no Microsoft Teams:**
-   - Montar o rascunho completo no canal **Desenvolvimento → Comunicados** com menções reais (`@Adalberto Lamim da Silva` e `@Suellen da Silva Pinudo Gomes`).
-   - **Sempre pausar e pedir confirmação do usuário antes de clicar em Postar**, salvo se o usuário tiver autorizado explicitamente a publicação imediata no comando.
+1. **Granularidade:** criar sempre **1 tarefa na aba `Tarefas` para cada commit** do período (em ordem cronológica).
+2. **Código provisório (`IdSYSAID`):** quando ainda não houver chamado no SYSAID, usar código **numérico** sequencial na faixa `999xxx` (maior `999xxx` existente + 1; se não houver, `999001`). Nunca usar texto.
+3. **Datas de controle SYSAID (`C:F`):** deixar `DtSolicitacao`, `DtModificao`, `DtEncerramento` e `DtPrazoSLA` **em branco** quando o chamado ainda for provisório.
+4. **Classificação padrão (`Tarefas`):** usar o cache de `Tabelas` em `references/schema-planilha.md` (evita leitura extra da aba `Tabelas`). Para `Pendente`, gravar `" Pendente"` (o `gerar-payloads.py` normaliza automaticamente).
+5. **Regras de horário (`Atividades`):** jornada **08:00–17:00**, **sem almoço 12:00–13:00** (**8h úteis/dia**), horas redondas (preferência por blocos de 2h), pulando sábados, domingos e feriados 2026. Vincular `Atividades.Id_Tarefa` ao `Tarefas.IdSYSAID`.
+6. **Performance e integridade no Google Sheets:**
+   - Sempre usar `scripts/gerar-payloads.py` para montar e validar todos os payloads.
+   - Executar no máximo **2 chamadas de escrita**: `1 raw-batch` (copia linha-molde de `Tarefas` + formatação de datas de `Atividades`) e `1 batch` (grava `Tarefas` e `Atividades` juntos).
+   - **Nunca sobrescrever** `N`, `Q` e `R` em `Tarefas` nem executar comandos destrutivos (`delete-sheet`, `delete-rows`, `clear`).
+7. **Performance e segurança no Microsoft Teams:**
+   - Usar o modo híbrido rápido: digitar apenas as **2 `@menções` reais** (`@Adalberto Lamim da Silva` e `@Suellen da Silva Pinudo Gomes`) e **injetar todo o corpo formatado de `teams_body.html` em 1 única chamada `evaluate_script`** (nunca digitar o texto longo caractere por caractere).
+   - **Sempre pausar antes de clicar em Postar**, salvo se o usuário escolher explicitamente `Postar direto no Teams sem confirmação`.
 
-## Fluxo 1 — Lançamento de Tarefas e Atividades (`/lancar-tarefas`)
-1. **Pré-leitura da planilha e commits:** consultar últimas linhas de `Tarefas`/`Atividades`, listas oficiais de `Tabelas` (`Projetos`, `Status`, `Serviços/Atividades`, feriados) e commits recentes (`git log -n 20 --date=iso --oneline`).
-2. **Coleta interativa sem digitação (`ask_question`):** apresentar seletores clicáveis para **Período da Jornada** (atalhos inteligentes calculados a partir do último lançamento + opção manual `Data Início: DD/MM/AAAA HH:MM` / `Data Final: DD/MM/AAAA HH:MM`), **Projeto** (`Tabelas!S2:S7`), **Status** (`Tabelas!L2:L19`), **Serviço/Atividade** (`Tabelas!P2:P12`) e **ação no Teams**.
-3. **Coletar commits do período:** rodar `git log --reverse --stat --date=iso` no(s) repositório(s) informado(s) para o período selecionado.
-4. **Gravar `Tarefas`:** duplicar a linha-molde com fórmulas/validações para a quantidade de commits, gravar `A:M` e `P` via `gsheets mutate batch`.
-5. **Gravar `Atividades`:** distribuir as horas úteis do período entre as tarefas (blocos redondos, sem almoço `12:00–13:00`), gravar `A:F` via `gsheets mutate batch` e aplicar `PASTE_FORMAT` via `raw-batch`.
-6. **Validar escrita:** conferir valores formatados, fórmulas (`N`, `Q`, `R`) e `inspect-cell` (confirmando `DATE`/`DATE_TIME` real).
-7. **Montar postagem no Teams:** acionar o subagente `browser` na aba `https://teams.cloud.microsoft/` seguindo [references/template-teams.md](./references/template-teams.md) e respeitar a confirmação configurada antes de publicar.
+## Fluxo 1 — Lançamento Rápido (`/lancar-tarefas`)
+1. **Coleta inicial em paralelo:** rodar `git log -n 20 --date=iso --oneline` + **1 única leitura** das últimas linhas de `Tarefas!A:B` e `Atividades!A:C` (sem reler `Tabelas`, usando o cache de `schema-planilha.md`).
+2. **Seleção interativa sem digitação (`ask_question`):** apresentar menus clicáveis para **Período**, **Projeto**, **Status**, **Serviço/Atividade** e **ação no Teams** (pulando o que o usuário já informou).
+3. **Gerar payloads localmente:** montar `<scratch>/spec.json` a partir dos commits do período e executar `scripts/gerar-payloads.py` para gerar `raw_batch_prepare.json`, `batch_write.json`, `batch_verify.json` e `teams_body.html`.
+4. **Gravar e validar em 3 chamadas `gsheets`:** `raw-batch` (molde + formatos) → `batch` (escrita única de `Tarefas` + `Atividades`) → `batch` (`batch_verify.json`).
+5. **Postagem rápida no Teams (`/browser`):** abrir/selecionar aba `teams.cloud.microsoft`, inserir assunto + 2 `@menções` reais + injetar `teams_body.html` via `evaluate_script`, respeitando o modo de confirmação escolhido.
 
 ## Fluxo 2 — Atualização pós-SYSAID (`/atualizar-sysaid`)
-1. Receber do usuário o mapeamento `IdProvisorio (999xxx) → IdSYSAID oficial`, as datas (`DtSolicitacao`, `DtModificao`, `DtEncerramento`, `DtPrazoSLA`) e o novo `Status` (ex.: `Em Validação pelo Solicitante` ou `Encerrado`).
-2. Localizar a linha correspondente em `Tarefas` e **todas** as linhas vinculadas em `Atividades` (`Id_Tarefa == 999xxx`).
-3. Atualizar em lote (`gsheets mutate batch`):
-   - Em `Tarefas`: `B` (`IdSYSAID`), `C:F` (datas), `H` (`Status`).
-   - Em `Atividades`: `B` (`Id_Tarefa`) de todas as linhas daquela tarefa.
-4. Verificar com `readonly read` e `inspect-cell` que as fórmulas `N`, `Q` (`DuracaoTarefa`) e `R` (`DuracaoTarefaTexto`) recalcularam corretamente e nenhuma atividade ficou órfã com `999xxx`.
+1. Receber o de/para `999xxx → ID SYSAID oficial`, datas (`DtSolicitacao`, `DtModificao`, `DtEncerramento`, `DtPrazoSLA`) e novo `Status`.
+2. Localizar a linha em `Tarefas` e todas as linhas vinculadas em `Atividades` (`Id_Tarefa == 999xxx`).
+3. Atualizar tudo em **1 único `gsheets mutate batch`** (em `Tarefas`: `B`, `C:F`, `H`; em `Atividades`: `B` de todas as linhas da tarefa) sem tocar em `N`, `Q`, `R`.
+4. Validar que fórmulas `N`, `Q`, `R` recalcularam corretamente e não restou nenhum `999xxx` órfão.
