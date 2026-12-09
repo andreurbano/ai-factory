@@ -14,13 +14,17 @@ ai-factory/
 │   ├── glpi-servicedesk-conventions.md
 │   └── padroes-ambiente-e-scripts.md
 ├── prompts/                        # Slash Commands (/<nome>) prontos para uso no chat
+│   ├── atualizar-sysaid.md         # /atualizar-sysaid
 │   ├── code-review.md              # /code-review
 │   ├── gerar-commit.md             # /gerar-commit
+│   ├── lancar-tarefas.md           # /lancar-tarefas
 │   └── novo-script-glpi.md         # /novo-script-glpi
 ├── skills/                         # Skills especializadas (acionadas automaticamente)
 │   ├── _template/                  # Molde oficial para novas skills
 │   ├── fabrica-ia/                 # Meta-Skill arquiteta desta fábrica
-│   └── glpi-10-018/                # Skill GLPI 10+ (ServiceDesk + Ajuda Harpya)
+│   ├── glpi-10-018/                # Skill GLPI 10+ (ServiceDesk + Ajuda Harpya)
+│   ├── glpi-12-migracao-plugins/   # Skill migração GLPI 10→12, Forms/Fields e plugins
+│   └── monitor-tarefas-sysaid/     # Skill automação Git → MonitorDeTarefas → Teams/SYSAID
 ├── .github/workflows/              # Validação CI para GitHub Actions
 ├── .gitea/workflows/               # Validação CI para Gitea Actions (INCQS)
 ├── setup.sh                        # Sincroniza KB, vincula skills/prompts e valida
@@ -58,13 +62,17 @@ cd ~/ai-factory
 
 ### A. Prompts rápidos (Slash Commands)
 No chat do Antigravity, digite `/` para ver e acionar os comandos instalados:
+- `/atualizar-sysaid` — Substitui códigos provisórios (`999xxx`) pelos IDs oficiais do SYSAID em `MonitorDeTarefas`, preenche datas e atualiza status.
 - `/code-review` — Revisão técnica rigorosa (segurança, idempotência, performance, clean code).
 - `/gerar-commit` — Inspeciona `git status`/`git diff`, checa vazamento de segredos e gera commit padronizado em PT-BR.
+- `/lancar-tarefas` — Lança Tarefas e Atividades em `MonitorDeTarefas` a partir dos commits Git e monta o rascunho da postagem no Microsoft Teams.
 - `/novo-script-glpi` — Cria um novo script numerado e idempotente para GLPI seguindo as Regras de Ouro do INCQS.
 
 ### B. Skills automáticas
 As skills ativas são carregadas automaticamente conforme o contexto da conversa:
 - **`glpi-10-018`** — Scripts, entidades, categorias, Formcreator, Plugin Fields, CSS customizado, LDAP e publicação DevSecOps do GLPI 10+.
+- **`glpi-12-migracao-plugins`** — Migração GLPI 10.0.18 → 12.0.3, transição Formcreator → Forms nativo, Fields, CSS por Entidade e plugins PHP.
+- **`monitor-tarefas-sysaid`** — Automação ponta a ponta de commits Git → planilha `MonitorDeTarefas` (Google Sheets) → postagem no Microsoft Teams e fechamento pós-SYSAID.
 - **`fabrica-ia`** — Meta-Skill que ajuda você a criar, refatorar ou organizar novas skills, prompts e documentos da Base de Conhecimento dentro deste repositório.
 
 Exemplo de uso da Meta-Skill no chat:
