@@ -12,7 +12,8 @@ ai-factory/
 │   ├── devsecops-incqs-gitea.md
 │   ├── glpi-ajudaharpya-conventions.md
 │   ├── glpi-servicedesk-conventions.md
-│   └── padroes-ambiente-e-scripts.md
+│   ├── padroes-ambiente-e-scripts.md
+│   └── sysaid-fluxo-atendimento.md
 ├── prompts/                        # Slash Commands (/<nome>) prontos para uso no chat
 │   ├── atualizar-sysaid.md         # /atualizar-sysaid
 │   ├── code-review.md              # /code-review
@@ -62,7 +63,7 @@ cd ~/ai-factory
 
 ### A. Prompts rápidos (Slash Commands)
 No chat do Antigravity, digite `/` para ver e acionar os comandos instalados:
-- `/atualizar-sysaid` — Substitui códigos provisórios (`999xxx`) pelos IDs oficiais do SYSAID em `MonitorDeTarefas`, preenche datas e atualiza status.
+- `/atualizar-sysaid` — Sincroniza chamados do SYSAID com `MonitorDeTarefas` (troca `999xxx` pelos IDs oficiais e preenche datas/status), lança Atividades no SYSAID e redige/preenche a aba Solução.
 - `/code-review` — Revisão técnica rigorosa (segurança, idempotência, performance, clean code).
 - `/gerar-commit` — Inspeciona `git status`/`git diff`, checa vazamento de segredos e gera commit padronizado em PT-BR.
 - `/lancar-tarefas` — Lança Tarefas e Atividades em `MonitorDeTarefas` a partir dos commits Git e monta o rascunho da postagem no Microsoft Teams.

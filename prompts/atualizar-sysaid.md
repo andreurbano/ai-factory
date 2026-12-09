@@ -1,32 +1,39 @@
 ---
-description: Substitui códigos provisórios (999xxx) pelos IDs oficiais do SYSAID na planilha MonitorDeTarefas (Tarefas e Atividades), preenche as datas exatas do chamado e atualiza o status.
+description: Sincroniza chamados do SYSAID com a planilha MonitorDeTarefas (substitui 999xxx pelos IDs oficiais e preenche datas/status), lança as Atividades na aba Atividades do SYSAID e redige/preenche a aba Solução.
 ---
 
 # Objetivo
-Executar a etapa de fechamento/atualização pós-SYSAID seguindo a skill `monitor-tarefas-sysaid`, sincronizando os números oficiais do SYSAID e as datas exatas entre as abas `Tarefas` e `Atividades`.
+Executar o fluxo completo pós-abertura de chamados no SYSAID seguindo a skill `monitor-tarefas-sysaid`:
+**SYSAID (`centraldeservicos.fiocruz.br`) ↔ Planilha `MonitorDeTarefas` (`Tarefas` + `Atividades`) → Lançamento de `Atividades` no SYSAID → Redação e preenchimento da aba `Solução`.**
 
 # Passos Obrigatórios
-1. **Carregar referências:** Leia `skills/monitor-tarefas-sysaid/SKILL.md` e `skills/monitor-tarefas-sysaid/references/schema-planilha.md` (e a skill `gsheets`).
-2. **Coletar ou validar os dados informados:**
-   - Se o usuário ainda não passou o de/para, leia as tarefas com `IdSYSAID` na faixa `999xxx` (ou `Status` `" Pendente"`) na aba `Tarefas` e liste-as pedindo os números oficiais do SYSAID, datas (`DtSolicitacao`, `DtModificao`, `DtEncerramento`, `DtPrazoSLA`) e novo `Status`.
-   - Caso o usuário já tenha colado a resposta da Suellen/SYSAID (ou pedido para ler direto da aba do Teams), extraia os IDs e confirme quaisquer campos faltantes.
-3. **Localizar todas as referências nas duas abas:**
-   - Encontre a linha exata de cada `999xxx` em `Tarefas` (coluna `B`).
-   - Encontre **todas** as linhas correspondentes em `Atividades` onde `Id_Tarefa == 999xxx` (coluna `B`).
-4. **Atualizar em lote via `gsheets mutate batch`:**
-   - Em `Tarefas`: atualizar `B` (`IdSYSAID`), `C:F` (`DtSolicitacao`, `DtModificao`, `DtEncerramento`, `DtPrazoSLA`) no formato `dd/MM/yyyy HH:mm:ss`, e `H` (`Status`, usando valor exato de `Tabelas!L2:L19`, ex.: `"Em Validação pelo Solicitante"` ou `"Encerrado"`).
-   - Em `Atividades`: atualizar `B` (`Id_Tarefa`) de todas as linhas da tarefa para o novo ID oficial do SYSAID.
-   - **Nunca sobrescrever** `N`, `Q` ou `R` em `Tarefas`.
-5. **Validar integridade:**
-   - Reler as linhas alteradas de `Tarefas` e `Atividades` via `gsheets readonly read`.
-   - Validar com `inspect-cell` que `C:F` foram armazenadas como `DATE_TIME` reais e que `N`, `Q` (`DuracaoTarefa`) e `R` (`DuracaoTarefaTexto`) recalcularam sem erro.
-   - Confirmar que não restou nenhuma atividade órfã apontando para o código provisório substituído.
+1. **Carregar referências:** Leia `skills/monitor-tarefas-sysaid/SKILL.md`, `skills/monitor-tarefas-sysaid/references/schema-planilha.md`, `skills/monitor-tarefas-sysaid/references/sysaid-atividades-solucao.md` e a skill `gsheets`.
+2. **Identificar tarefas provisórias (`999xxx`) e localizar chamados no SYSAID:**
+   - Leia as tarefas pendentes/provisórias (`999xxx`) na aba `Tarefas` e suas atividades correspondentes em `Atividades` da planilha `MonitorDeTarefas` (`1Vxljabuwks5ScY-vXbDkNyewsEbazIGYB3dEeSvALWc`).
+   - Se o usuário não passou os IDs/datas manualmente, use o subagente `browser` (em modo somente leitura) em `https://centraldeservicos.fiocruz.br/` para localizar os chamados correspondentes e extrair: `ID SYSAID`, `Status`, `DtSolicitacao`, `DtModificao`, `DtEncerramento` e `DtPrazoSLA`.
+3. **Atualizar `MonitorDeTarefas` em 1 único `gsheets mutate batch`:**
+   - Em `Tarefas`: atualizar `B` (`IdSYSAID`), `C:F` (datas no formato `dd/MM/yyyy HH:mm:ss`) e `H` (`Status` exato de `Tabelas!L2:L19`, ex.: `"Em Atendimento"`, `" Pendente"`, `"Em Validação pelo Solicitante"`).
+   - Em `Atividades`: substituir `B` (`Id_Tarefa`) de **todas** as linhas vinculadas ao código `999xxx` pelo ID oficial.
+   - Validar com `batch` read + `inspect-cell` que as datas são `DATE_TIME` reais, fórmulas `N`/`Q`/`R` foram preservadas e nenhuma atividade ficou órfã com `999xxx`.
+4. **Confirmar ações no SYSAID via menus clicáveis (`ask_question`):**
+   - Pergunte em uma única interação:
+     1. **Quais chamados recebem lançamento de Atividades no SYSAID** (ex.: todos os localizados, um específico ou nenhum).
+     2. **Aba Solução:** gerar texto pronto para revisar/copiar, preencher automaticamente na aba `Solução` após aprovação, ou não preencher agora.
+     3. **Status no SYSAID:** manter o Status atual ou alterar (ex.: para `Em Validação pelo Solicitante`) sincronizando na planilha.
+5. **Lançar Atividades no SYSAID (`/browser`):**
+   - Para cada chamado aprovado (`SREdit.jsp?id=<ID>`), abra a aba **`Atividades`**, confira anti-duplicidade (`Todas as atividades`), adicione cada atividade via **`Novo`** (usando o *jQuery UI DateTimePicker* `DD-MM-YYYY HH:MM:SS` + `Done` para calcular `Total`, `Descrição`, `Usuário = Andre Urbano` e **`Add Activity`**).
+   - Clique obrigatoriamente em **`Aplicar`** (ou **`Salvar`**) no topo do chamado e confirme pós-recarregamento que `Todas as atividades` e `Tempo total` persistiram.
+6. **Redigir e (se aprovado) preencher a aba `Solução`:**
+   - Redija a **Solução** em português do Brasil seguindo o padrão de `knowledge-base/sysaid-fluxo-atendimento.md` (resumo da entrega, entregas realizadas em tópicos, evidências/commit/validações, total de horas registradas na aba Atividades e prontidão para validação).
+   - Se o usuário aprovar o preenchimento direto no SYSAID, grave no campo **`Solução`** da aba **`Solução`**, clique em **`Aplicar`**/`Salvar` (ajustando o `Status` apenas se autorizado) e sincronize eventual mudança de `Status`/`DtModificao` em `MonitorDeTarefas`.
 
 # Regras
 - Responda sempre em **português do Brasil**.
-- Nunca execute comandos destrutivos (`delete-rows`, `clear`) na planilha.
-- Valide sempre que `Status` corresponde exatamente a uma opção de `Tabelas!L2:L19`.
+- Nunca sobrescreva fórmulas (`N`, `Q`, `R`) nem execute comandos destrutivos na planilha.
+- Nunca altere o `Status` nem salve texto na aba `Solução` do SYSAID sem autorização explícita do usuário.
+- Nunca inclua senhas, tokens ou dados sensíveis no texto da Solução.
 
 # Formato de Saída
-- Resumo do de/para aplicado (`999xxx → ID SYSAID oficial`), linhas atualizadas em `Tarefas` e quantidade de linhas atualizadas em `Atividades`.
-- Datas gravadas, novo `Status` e resultado do cálculo de `DuracaoTarefaTexto`.
+- Tabela do de/para atualizado em `MonitorDeTarefas` (`999xxx → ID SYSAID`, datas, status, linhas de `Atividades`).
+- Resumo dos lançamentos persistidos no SYSAID (quantidade de atividades e `Tempo total` por chamado).
+- Texto(s) da **Solução** pronto(s) para a aba `Solução` (ou confirmação de gravação no SYSAID).
