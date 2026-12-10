@@ -44,3 +44,10 @@ Automatizar o ciclo completo de registro e fechamento de entregas de desenvolvim
 3. **Confirmar ações no SYSAID (`ask_question`):** perguntar quais chamados devem receber lançamento de **Atividades**, se deve preencher a aba **Solução** e se o **Status** deve ser mantido ou alterado (ex.: `Em Validação pelo Solicitante`).
 4. **Lançar Atividades no SYSAID (`/browser`):** seguir [references/sysaid-atividades-solucao.md](./references/sysaid-atividades-solucao.md) (`Novo` → *jQuery UI DateTimePicker* `DD-MM-YYYY HH:MM:SS` → `Add Activity` → **`Aplicar`** → verificar `Tempo total` pós-reload).
 5. **Redigir e preencher a `Solução` + re-sincronizar datas:** gerar o texto técnico padronizado em PT-BR (entregas, evidências/commits, horas registradas e prontidão para validação), apresentar ao usuário e, após aprovação, gravar na aba **`Solução`** + **`Aplicar`** (respondendo **`NÃO`** ao popup de base de conhecimento do SYSAID quando mudar para `Em Validação pelo Solicitante`). Em seguida, reler os 4 campos atualizados no SYSAID (`Data de solicitação`, `Data de modificação`, `Data de encerramento` e `Prazo de SLA`) + `Status` e re-sincronizar na planilha `MonitorDeTarefas`.
+
+## Fluxo 3 — Ciclo Autônomo Completo (`/ciclo-sysaid`)
+Encadeia os Fluxos 1 e 2 em uma única execução contínua (acompanhável pelo celular via Antigravity Remote Control):
+1. Coleta opções em 1 única tela (`ask_question`), incluindo intervalo de espera e modo **Semi-autônomo** vs **100% autônomo**.
+2. Executa `commit/push` (se solicitado), grava `MonitorDeTarefas` (`gerar-payloads.py` + 3 chamadas `gsheets`) e publica a solicitação no Teams.
+3. Usa a ferramenta nativa **`schedule`** (nunca `sleep`) para aguardar 1h–2h e verificar periodicamente o SYSAID até localizar os chamados criados pela equipe (casando por hash do commit + título).
+4. Executa automaticamente o Fluxo 2 completo (sincronização da planilha, lançamento de Atividades no SYSAID, Solução, `Status` e re-sincronização final das 4 datas), pausando imediatamente em caso de login/MFA expirado ou ambiguidade.
