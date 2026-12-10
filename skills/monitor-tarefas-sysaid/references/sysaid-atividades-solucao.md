@@ -1,53 +1,142 @@
-# Guia Operacional — SYSAID (`Atividades` e `Solução` via `/browser`)
+# Guia Operacional Rápido — SYSAID via REST API v1 (`evaluate_script`)
 
-Procedimento validado para inspecionar chamados, lançar **Atividades** e preencher a aba **Solução** em `https://centraldeservicos.fiocruz.br/`.
+Procedimento validado em produção (`https://centraldeservicos.fiocruz.br/`) que reduz cada operação no SYSAID de **4–18 minutos para ~2–4 segundos**, sem cliques, sem *snapshots* pesados, sem *DateTimePicker* e sem modal de Base de Conhecimento.
+
+> **Regra de ouro de velocidade:** use sempre **1 único `evaluate_script`** na aba já autenticada de `centraldeservicos.fiocruz.br` (`{ credentials: 'include' }`). Use a interface gráfica (`SREdit.jsp`) **somente como fallback** caso algum endpoint REST retorne erro inesperado.
 
 ---
 
 ## 1. Pré-requisito de Conexão no Chrome (WSL)
-- O agente `/browser` conecta via `/home/urbano/.config/google-chrome/DevToolsActivePort`.
-- Se ocorrer erro de conexão (`DevToolsActivePort` ausente ou `404` na porta `9222`), orientar o usuário a:
-  1. Fechar instâncias abertas com `--user-data-dir` customizado;
-  2. Abrir `google-chrome &` no perfil padrão;
-  3. Marcar *"Allow remote debugging for this browser instance"* em `chrome://inspect/#remote-debugging` e manter `https://centraldeservicos.fiocruz.br/` logado.
+- O agente `/browser` conecta via `/home/urbano/.config/google-chrome/DevToolsActivePort` (Chrome aberto no perfil padrão com `google-chrome &` e checkbox marcado em `chrome://inspect/#remote-debugging`).
+- A aba `https://centraldeservicos.fiocruz.br/` deve estar autenticada (se a API retornar `401`/`403` ou HTML de login, **pare imediatamente** e peça ao usuário para fazer login).
 
 ---
 
-## 2. Leitura de Chamados e Sincronização com `MonitorDeTarefas`
-1. Abrir/selecionar a aba `https://centraldeservicos.fiocruz.br/` (visão `INCQS - Sistemas N2`, filtro `Especialista atribuído: Andre Urbano`, ou busca em `#Listagem Completa`).
-2. Localizar cada chamado pendente pelo título correspondente às tarefas `999xxx` de `MonitorDeTarefas`.
-3. Abrir `https://centraldeservicos.fiocruz.br/SREdit.jsp?id=<ID>&fromId=List&isFromAll=true` (conteúdo renderizado dentro de um `<iframe>`) e extrair:
-   - **ID SYSAID**
-   - **Status** (ex.: `Em Atendimento`, `Pendente`, `Em Validação pelo Solicitante`, `Encerrado` — lembrar que `Pendente` na planilha usa `" Pendente"` de `Tabelas!L16`)
-   - **Data de solicitação** (`DtSolicitacao`)
-   - **Data de modificação** (`DtModificao`)
-   - **Data de encerramento** (`DtEncerramento`, se preenchida)
-   - **Prazo de SLA** (`DtPrazoSLA`)
-4. Atualizar `MonitorDeTarefas` em **1 único `gsheets mutate batch`** (colunas `B:F` e `H` em `Tarefas` + coluna `B` de todas as linhas correspondentes em `Atividades`).
+## 2. Referência Validada da API REST v1 do SYSAID (Fiocruz)
+
+### Constantes do ambiente
+- **`userId` (inteiro!) de Andre Urbano:** `25422` (`login_user`: `"andre.urbano"`, `name`: `"FIOCRUZ\\andre.urbano"`).
+- **Códigos de `status` (`GET /api/v1/list/status`):**
+  - `108` → `Em Atendimento`
+  - `110` → `Em Validação pelo Solicitante`
+  - `112` → `Encerrado`
+  - `113` → `Encerrado pelo Solicitante`
+  - `115` → `Pendente` *(na planilha `MonitorDeTarefas`, gravar `" Pendente"` conforme `Tabelas!L16`)*
+  - `100` `Agendado` | `101` `Aguardando Aprovação` | `102` `Aguardando Fornecedor` | `103` `Aguardando Solicitante` | `107` `Em Análise` | `111` `Encaminhado` | `121` `Aguardando Validação`
+
+### Mapeamento de Campos (`GET /api/v1/sr/{id}` → `MonitorDeTarefas`)
+O JSON retorna `info: [{ key, value, valueCaption }, ...]`. Converta `DD-MM-YYYY HH:MM:SS` de `valueCaption` para `DD/MM/YYYY HH:MM:SS`:
+- `insert_time.valueCaption` → `DtSolicitacao` (col `C`)
+- `update_time.valueCaption` → `DtModificao` (col `D`)
+- `close_time.valueCaption` → `DtEncerramento` (col `E` — vazio `""` se `null`)
+- `due_date.valueCaption` → `DtPrazoSLA` (col `F`)
+- `status.valueCaption` (trim, exceto `" Pendente"`) → `Status` (col `H`)
 
 ---
 
-## 3. Lançamento de Atividades na Aba `Atividades`
-1. Na página do chamado (`SREdit.jsp?id=<ID>`), clicar na aba **`Atividades`**.
-2. **Verificação anti-duplicidade obrigatória:** conferir o contador `Todas as atividades <N>` e `Tempo total`. Se já houver atividades lançadas, comparar datas/descrições antes de adicionar qualquer item novo.
-3. Para cada atividade da planilha `MonitorDeTarefas` vinculada ao chamado:
-   - Clicar no botão **`Novo`**.
-   - Preencher **`Hora inicial`** e **`Hora final`** no formato **`DD-MM-YYYY HH:MM:SS`**:
-     - **Atenção:** os campos usam *jQuery UI DateTimePicker*. Selecionar data/hora/minuto pelo picker e clicar em **`Done`** (ou disparar o fluxo do picker) para garantir que o campo **`Total`** seja calculado automaticamente (ex.: `02:00`).
-   - Preencher **`Descrição`** (`textarea`) com o texto exato da coluna `D` da aba `Atividades`.
-   - Confirmar que **`Usuário`** está como **`Andre Urbano`**.
-   - Clicar em **`Add Activity`**.
-4. **Persistência obrigatória:** após adicionar todas as atividades do chamado:
-   - Conferir `Tempo total: (<N> Atividades)` = soma esperada (ex.: `08:00`).
-   - Clicar em **`Aplicar`** (ou **`Salvar`**) no topo do chamado **sem alterar o `Status`**, salvo autorização explícita do usuário.
-   - Confirmar após o recarregamento que `Aplicar`/`Salvar` voltaram a ficar desabilitados e que `Todas as atividades <N>` + `Tempo total` permaneceram gravados.
+## 3. Snippets Prontos (Executar em 1 único `evaluate_script`)
+
+### A. Listar chamados recentes atribuídos a Andre Urbano (< 0,5s)
+```javascript
+async () => {
+  const r = await fetch(
+    '/api/v1/sr?responsibility=25422&limit=10&fields=title,status,insert_time,update_time,close_time,due_date,description',
+    { credentials: 'include' }
+  );
+  if (!r.ok) return { ok: false, status: r.status };
+  const list = await r.json();
+  return {
+    ok: true,
+    items: list.map(sr => {
+      const m = Object.fromEntries((sr.info || []).map(x => [x.key, x]));
+      return {
+        id: sr.id,
+        title: m.title?.valueCaption || m.title?.value || '',
+        statusId: m.status?.value,
+        status: (m.status?.valueCaption || '').trim(),
+        insert_time: m.insert_time?.valueCaption || '',
+        update_time: m.update_time?.valueCaption || '',
+        close_time: m.close_time?.valueCaption || '',
+        due_date: m.due_date?.valueCaption || '',
+        description: (m.description?.value || '').slice(0, 300)
+      };
+    })
+  };
+}
+```
+
+### B. Lançar Atividades + Atualizar `Status` e `Solução` + Reler 4 datas (~2–3s!)
+> **Atenção:** `userId` DEVE ser **inteiro** (`25422`), e `fromTime`/`toTime` são **epoch ms** em `-03:00` (`new Date('2026-12-09T08:00:00-03:00').getTime()`).
+
+```javascript
+async ({ srId, userId = 25422, activities = [], statusId = null, solution = null }) => {
+  const t0 = performance.now();
+  const actResults = [];
+
+  // 1. Postar atividades (se houver)
+  for (const a of activities) {
+    const r = await fetch(`/api/v1/sr/${srId}/activity`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: Number(userId),
+        fromTime: new Date(a.fromIso).getTime(), // ex.: "2026-12-09T08:00:00-03:00"
+        toTime: new Date(a.toIso).getTime(),     // ex.: "2026-12-09T10:00:00-03:00"
+        description: a.description
+      })
+    });
+    const text = await r.text();
+    actResults.push({ status: r.status, ok: r.ok, body: text.slice(0, 120) });
+    if (!r.ok) return { ok: false, step: 'activity', actResults };
+  }
+
+  // 2. Atualizar Status e/ou Solução (se informado)
+  const info = [];
+  if (statusId !== null) info.push({ key: 'status', value: String(statusId) });
+  if (solution !== null) info.push({ key: 'solution', value: solution });
+
+  let putStatus = null;
+  if (info.length > 0) {
+    const pr = await fetch(`/api/v1/sr/${srId}`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: String(srId), info })
+    });
+    putStatus = pr.status;
+    if (!pr.ok) return { ok: false, step: 'put', putStatus, body: (await pr.text()).slice(0, 200), actResults };
+  }
+
+  // 3. Reler estado final + 4 datas exatas para sincronizar MonitorDeTarefas
+  const gr = await fetch(`/api/v1/sr/${srId}`, { credentials: 'include' });
+  const sr = await gr.json();
+  const m = Object.fromEntries((sr.info || []).map(x => [x.key, x]));
+
+  return {
+    ok: true,
+    elapsedMs: Math.round(performance.now() - t0),
+    actResults,
+    putStatus,
+    final: {
+      id: sr.id,
+      statusId: m.status?.value,
+      status: (m.status?.valueCaption || '').trim(),
+      insert_time: m.insert_time?.valueCaption || '',
+      update_time: m.update_time?.valueCaption || '',
+      close_time: m.close_time?.valueCaption || '',
+      due_date: m.due_date?.valueCaption || '',
+      solutionLen: (m.solution?.value || '').length
+    }
+  };
+}
+```
 
 ---
 
-## 4. Redação e Preenchimento da Aba `Solução`
-
-### Padrão de Redação do Texto da Solução
-Gerar o texto a partir dos commits Git e das atividades realizadas, sempre em **português do Brasil**, objetivo, auditável e sem segredos:
+## 4. Padrão de Redação da Solução + Segurança
+- Sempre apresentar/confirmar o texto da **Solução** e o **Status final** com o usuário antes de enviar `PUT /api/v1/sr/{id}` (exceto no modo `100% autônomo` expressamente autorizado no `/ciclo-sysaid`).
+- Nunca encadear múltiplos comandos `gsheets` com `&&` ao sincronizar as 4 datas na planilha — usar sempre **1 único `gsheets mutate batch`** por operação para evitar timeouts de rede encadeados.
 
 ```text
 Demanda concluída conforme solicitado.
@@ -55,22 +144,18 @@ Demanda concluída conforme solicitado.
 Entregas realizadas:
 - <Entrega técnica 1 com arquivos/componentes principais>
 - <Entrega técnica 2>
-- <Entrega técnica 3>
 
 Validação e evidências:
-- <Testes/validações executadas (ex.: ./validate.sh, ./setup.sh, testes funcionais)>
-- Repositório/Commit: <repositorio> (<hash-curto>)
+- <Testes/validações executadas>
+- Repositório/Commit: <repositorio> (<hash-curto>).
 - Horas registradas na aba Atividades: <total> (<N> atividades em <data(s)>).
 
 Disponível para validação pelo solicitante.
 ```
 
-### Preenchimento no SYSAID (com trava de segurança)
-1. **Sempre apresentar o texto proposto ao usuário** (ou confirmar via `ask_question`) antes de salvar no campo **`Solução`** do SYSAID.
-2. Após aprovação:
-   - Abrir a aba **`Solução`** no chamado (`SREdit.jsp?id=<ID>`).
-   - Preencher o campo **`Solução`** (verificando se já existe texto prévio para não sobrescrever informação importante sem avisar).
-   - Somente alterar o **`Status`** (ex.: para `Em Validação pelo Solicitante` ou `Em Atendimento`) se o usuário tiver aprovado explicitamente.
-   - Clicar em **`Aplicar`** / **`Salvar`**:
-     - **Popup de Base de Conhecimento do SYSAID:** ao mudar o `Status` para `Em Validação pelo Solicitante`, o SYSAID exibe o modal *"Deseja inserir detalhes do Registro de Serviço na base de conhecimentos/perguntas frequentes?"* — clicar sempre em **`NÃO`** (salvo instrução contrária).
-   - **Re-sincronização obrigatória pós-reload:** após o recarregamento confirmar a persistência da `Solução` e do novo `Status`, ler novamente os 4 campos exatos exibidos no chamado (`Data de solicitação`, `Data de modificação`, `Data de encerramento` — preenchida automaticamente pelo SYSAID ao entrar em validação/encerramento — e `Prazo de SLA`) e atualizar `Tarefas` (`C:F` e `H`) em `MonitorDeTarefas` via `gsheets mutate batch`, garantindo o recálculo de `DuracaoTarefa` e `DuracaoTarefaTexto`.
+---
+
+## 5. Fallback via UI (`SREdit.jsp`) — Usar somente se a API REST falhar
+1. Abrir `https://centraldeservicos.fiocruz.br/SREdit.jsp?id=<ID>&fromId=List&isFromAll=true` (conteúdo dentro do `<iframe id="contentFrame">`).
+2. Aba `Atividades` → `Novo` → *jQuery UI DateTimePicker* (`DD-MM-YYYY HH:MM:SS` + `Done`) → `Descrição` → `Add Activity` → **`Aplicar`**.
+3. Aba `Solução` → campo `<textarea name="solution">` → alterar `Status` (se autorizado) → **`Aplicar`** → clicar em **`NÃO`** se aparecer o modal de Base de Conhecimento.

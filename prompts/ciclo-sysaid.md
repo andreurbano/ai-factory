@@ -1,10 +1,10 @@
 ---
-description: Executa o ciclo autônomo completo pós-commit: lança Tarefas e Atividades em MonitorDeTarefas, posta no Teams, aguarda via timer (schedule) a criação no SYSAID, sincroniza IDs/datas, lança Atividades no SYSAID e preenche a Solução.
+description: Executa o ciclo autônomo completo pós-commit: lança Tarefas e Atividades em MonitorDeTarefas, posta no Teams, aguarda via timer (schedule) a criação no SYSAID, sincroniza IDs/datas, lança Atividades no SYSAID via REST API v1 e preenche a Solução.
 ---
 
 # Objetivo
-Orquestrar de ponta a ponta o ciclo completo da skill `monitor-tarefas-sysaid` em uma única execução contínua (acompanhável pelo celular via **Antigravity Remote Control**):
-**Git (`commit/push`) → `MonitorDeTarefas` (`999xxx`) → Postagem no Teams → Espera programada (`schedule`) pela abertura no SYSAID → Sincronização de IDs/datas → Lançamento de Atividades no SYSAID → Preenchimento da Solução + Re-sincronização final.**
+Orquestrar de ponta a ponta o ciclo completo da skill `monitor-tarefas-sysaid` com **máxima velocidade** (acompanhável pelo celular via **Antigravity Remote Control**):
+**Git (`commit/push`) → `MonitorDeTarefas` (`999xxx`) → Postagem rápida no Teams → Espera programada (`schedule`) → SYSAID REST API v1 (~2s/chamado) → Sincronização final em 1 `batch`.**
 
 # Passos Obrigatórios
 
@@ -15,7 +15,7 @@ Orquestrar de ponta a ponta o ciclo completo da skill `monitor-tarefas-sysaid` e
   - 1 leitura das últimas linhas de `Tarefas!A:B` e `Atividades!A:C` em `MonitorDeTarefas` (`1Vxljabuwks5ScY-vXbDkNyewsEbazIGYB3dEeSvALWc`).
 
 ## 2. Configuração única via menus clicáveis (`ask_question`)
-Colete em **uma única rodada** todos os parâmetros ainda não informados pelo usuário (usando o cache de `schema-planilha.md`):
+Colete em **uma única rodada** todos os parâmetros ainda não informados (usando o cache de `schema-planilha.md`):
 1. **Commit e Push (somente se houver mudanças locais ou commits sem push):**
    - `(Recommended) Commitar e dar push antes de iniciar o ciclo`
    - `Usar apenas os commits já existentes`
@@ -29,43 +29,36 @@ Colete em **uma única rodada** todos os parâmetros ainda não informados pelo 
    - `Verificar imediatamente (chamados já abertos no SYSAID)`
 5. **Nível de autonomia:**
    - `(Recommended) Semi-autônomo: executa Planilha + Teams + espera + Atividades no SYSAID e pausa só para 1 confirmação antes de gravar Solução e mudar Status`
-   - `100% autônomo: executa todas as etapas até gravar Solução, mudar Status para Em Validação pelo Solicitante, responder NÃO ao modal KB e re-sincronizar as 4 datas finais`
+   - `100% autônomo: executa todas as etapas até gravar Solução, mudar Status para Em Validação pelo Solicitante (110) e re-sincronizar as 4 datas finais`
 
 ## 3. Fase A — Git, Planilha e Microsoft Teams (execução imediata)
 1. Se autorizado no passo 2, faça o commit padronizado (verificando ausência de segredos) e `git push`.
-2. Monte `<scratch>/spec.json` com os commits do período (1 tarefa por commit, 8h úteis/dia, blocos redondos, sem almoço `12:00–13:00`, sem fins de semana/feriados) e gere os payloads com:
-   ```bash
-   python3 ~/ai-factory/skills/monitor-tarefas-sysaid/scripts/gerar-payloads.py \
-     --input <scratch>/spec.json --out-dir <scratch>/payloads
-   ```
-3. Execute as 3 chamadas `gsheets`: `raw-batch` (`raw_batch_prepare.json`) → `batch` (`batch_write.json`) → `batch` (`batch_verify.json`).
-4. Publique a solicitação de chamados no **Microsoft Teams Web** (`https://teams.cloud.microsoft/`, **Desenvolvimento → Comunicados**) usando o fluxo rápido de `template-teams.md` (2 `@menções` reais + injeção instantânea de `teams_body.html` via `evaluate_script`).
+2. Monte `<scratch>/spec.json` com os commits do período (1 tarefa por commit, 8h úteis/dia, blocos redondos, sem almoço `12:00–13:00`, sem fins de semana/feriados) e execute `scripts/gerar-payloads.py`.
+3. Execute apenas **2 chamadas de escrita `gsheets`** (sem encadear `&&`): `raw-batch` (`raw_batch_prepare.json`) e `batch` (`batch_write.json`).
+4. Publique a solicitação de chamados no **Microsoft Teams Web** (`teams.cloud.microsoft/`, **Desenvolvimento → Comunicados**) usando o fluxo rápido de `template-teams.md` (2 `@menções` reais + injeção instantânea de `teams_body.html` via `evaluate_script`).
 
-## 4. Fase B — Espera inteligente pela criação no SYSAID (via `schedule`)
-1. **Nunca use `sleep` no shell.** Agende o timer nativo com a ferramenta `schedule` (`DurationSeconds: 3600` para 1h ou `7200` para 2h) passando no `Prompt` o resumo dos códigos provisórios (`999xxx`), hashes dos commits, títulos esperados e contador de tentativas (`tentativa 1/N`).
+## 4. Fase B — Espera inteligente pela criação no SYSAID (via `schedule` + `GET /api/v1/sr`)
+1. **Nunca use `sleep` no shell.** Agende o timer nativo com `schedule` (`DurationSeconds: 3600` para 1h ou `7200` para 2h) passando no `Prompt` os códigos provisórios (`999xxx`), hashes dos commits, títulos esperados e contador de tentativas (`tentativa 1/N`).
 2. Ao acordar em cada tentativa:
-   - Inspecione `https://centraldeservicos.fiocruz.br/` em modo somente leitura (`INCQS - Sistemas N2` e `#Listagem Completa`).
-   - Se o SYSAID solicitar login/MFA/CAPTCHA, **pare imediatamente** e notifique o usuário (sem tentar burlar).
+   - Execute **1 único `evaluate_script`** na aba `https://centraldeservicos.fiocruz.br/` chamando `GET /api/v1/sr?responsibility=25422&limit=10&fields=title,status,insert_time,update_time,close_time,due_date,description` (< 1s, sem navegar nem tirar snapshots!).
+   - Se retornar `401`/`403` ou tela de login/MFA/CAPTCHA, **pare imediatamente** e notifique o usuário.
    - Case cada tarefa `999xxx` usando **hash do commit `(Commit: <hash>)` na descrição + título**. Se houver ambiguidade, **não adivinhe** — pause e pergunte ao usuário.
-   - Se todos os chamados esperados foram encontrados, avance para a **Fase C**.
-   - Se algum chamado ainda não existir e houver tentativas restantes, reagende novo `schedule` (`DurationSeconds: 1800` ou `3600`) mantendo o estado do que já foi localizado (ou processe os já encontrados e continue aguardando apenas os pendentes).
-   - Se atingir o limite de tentativas sem encontrar os chamados, encerre a espera com relatório claro e oriente rodar `/atualizar-sysaid` quando forem abertos.
+   - Se todos os chamados foram encontrados, avance para a **Fase C**. Caso contrário, reagende novo `schedule` (`1800` ou `3600`s) até o limite de tentativas.
 
-## 5. Fase C — Sincronização, Atividades, Solução e Re-sincronização Final
-1. **Atualizar `MonitorDeTarefas` (1 `gsheets mutate batch`):** substituir `999xxx` pelo ID oficial do SYSAID em `Tarefas` (`B:F`, `H`) e em todas as linhas vinculadas de `Atividades` (`B`), sem tocar em `N`, `Q`, `R`.
-2. **Lançar Atividades no SYSAID (`/browser`):** para cada chamado localizado (`SREdit.jsp?id=<ID>`), abrir aba **`Atividades`**, verificar anti-duplicidade, lançar todas as atividades da planilha (*jQuery UI DateTimePicker* `DD-MM-YYYY HH:MM:SS` + `Done` → `Descrição` → `Add Activity`), clicar em **`Aplicar`** e confirmar `Todas as atividades` + `Tempo total` pós-reload.
-3. **Solução e Status:**
+## 5. Fase C — Execução Rápida via SYSAID REST API v1 + Sync em 1 `batch`
+1. **Lançar Atividades no SYSAID (~1s/chamado via `evaluate_script`):** conferir anti-duplicidade e enviar cada atividade via `POST /api/v1/sr/{id}/activity` com `{ userId: 25422, fromTime, toTime, description }`.
+2. **Solução e Status (`PUT /api/v1/sr/{id}`):**
    - Redija a **Solução** padronizada em PT-BR (`knowledge-base/sysaid-fluxo-atendimento.md`).
-   - **Modo Semi-autônomo:** pause exibindo o texto da `Solução` e peça 1 confirmação para gravar na aba `Solução` e mudar o `Status` (ex.: `Em Validação pelo Solicitante`).
-   - **Modo 100% autônomo** *(ou após confirmação)*: grave na aba **`Solução`**, mude `Status` para `Em Validação pelo Solicitante`, clique em **`Aplicar`** e responda **`NÃO`** ao modal de Base de Conhecimento do SYSAID.
-4. **Re-sincronização final obrigatória:** após o recarregamento do chamado salvo, releia no SYSAID os 4 campos atualizados (`Data de solicitação` → `DtSolicitacao`, `Data de modificação` → `DtModificao`, `Data de encerramento` → `DtEncerramento`, `Prazo de SLA` → `DtPrazoSLA`) + `Status` e atualize `MonitorDeTarefas` via `gsheets mutate batch`, validando `DuracaoTarefa` e `DuracaoTarefaTexto`.
+   - **Modo Semi-autônomo:** pause exibindo o texto da `Solução` e peça 1 confirmação para gravar via `PUT /api/v1/sr/{id}` e definir o `Status` (`108` `Em Atendimento` ou `110` `Em Validação pelo Solicitante`).
+   - **Modo 100% autônomo** *(ou após confirmação)*: envie `PUT /api/v1/sr/{id}` com `status: "110"` + `solution` e logo em seguida `GET /api/v1/sr/{id}` para ler as 4 datas finais atualizadas (`insert_time`, `update_time`, `close_time`, `due_date`).
+3. **Sincronização final em `MonitorDeTarefas` (1 único `gsheets mutate batch`):** atualizar `Tarefas` (`B:F`, `H`) substituindo `999xxx` pelo ID oficial + 4 datas finais + `Status`, e atualizar `Atividades` (`B`) de todas as linhas da tarefa, sem tocar em `N`, `Q`, `R`.
 
 # Regras
 - Responda sempre em **português do Brasil**.
 - Nunca use `sleep` em shell para esperar — use sempre a ferramenta nativa `schedule`.
+- Sempre prefira a API REST v1 do SYSAID (`evaluate_script`) e nunca encadeie comandos `gsheets` com `&&`.
 - Nunca sobrescreva fórmulas (`N`, `Q`, `R`) nem execute comandos destrutivos na planilha.
-- Em qualquer dúvida de casamento entre `999xxx` e chamado do SYSAID, ou se a sessão/login expirar, pause imediatamente e acione o usuário.
-- Para ciclos longos de várias horas, recomende opcionalmente combinar com `/goal` se o usuário quiser máxima persistência.
+- Em qualquer dúvida de casamento entre `999xxx` e chamado do SYSAID, ou se a sessão expirar, pause imediatamente e acione o usuário.
 
 # Formato de Saída
-- **Resumo do ciclo concluído:** commit(s) processado(s), linha(s) em `MonitorDeTarefas` (`999xxx → ID SYSAID oficial`), postagem no Teams, Atividades lançadas no SYSAID (`Tempo total`), `Solução` gravada, `Status` final e as 4 datas finais re-sincronizadas na planilha.
+- **Resumo do ciclo concluído:** commit(s), linha(s) em `MonitorDeTarefas` (`999xxx → ID SYSAID oficial`), postagem no Teams, Atividades lançadas via REST API v1 (`HTTP 200`), `Solução` gravada, `Status` final e as 4 datas finais sincronizadas.
