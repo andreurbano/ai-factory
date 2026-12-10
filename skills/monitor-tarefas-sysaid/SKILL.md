@@ -16,7 +16,7 @@ Automatizar o ciclo completo de registro e fechamento de entregas de desenvolvim
 - Padrão rápido do Microsoft Teams (2 `@menções` + colagem HTML em 1 passo): [references/template-teams.md](./references/template-teams.md)
 - Motor rápido do SYSAID via **REST API v1** (`/api/v1/sr`, `/activity`, códigos de `status`, `userId=25422`): [references/sysaid-atividades-solucao.md](./references/sysaid-atividades-solucao.md)
 - Regras institucionais do SYSAID (Base de Conhecimento sincronizada): [references/kb/sysaid-fluxo-atendimento.md](./references/kb/sysaid-fluxo-atendimento.md)
-- Gerador local de payloads validados (`raw_batch_prepare.json`, `batch_write.json`, `batch_verify.json`, `teams_body.html`): [scripts/gerar-payloads.py](./scripts/gerar-payloads.py)
+- Gerador local de payloads validados (`raw_batch_prepare.json`, chunks `batch_write_*.json` `<= 1,1 KB`, `batch_verify.json`, `teams_body.html`): [scripts/gerar-payloads.py](./scripts/gerar-payloads.py)
 
 ## Regras de Negócio e Performance Obrigatórias
 1. **Granularidade:** criar sempre **1 tarefa na aba `Tarefas` para cada commit** do período (em ordem cronológica).
@@ -25,8 +25,8 @@ Automatizar o ciclo completo de registro e fechamento de entregas de desenvolvim
 4. **Classificação padrão (`Tarefas`):** usar o cache de `Tabelas` em `references/schema-planilha.md` (`" Pendente"` normalizado automaticamente por `gerar-payloads.py`).
 5. **Regras de horário (`Atividades`):** jornada **08:00–17:00**, **sem almoço 12:00–13:00** (**8h úteis/dia**), horas redondas (preferência por blocos de 2h), pulando fins de semana e feriados 2026. Vincular `Atividades.Id_Tarefa` ao `Tarefas.IdSYSAID`.
 6. **Velocidade e integridade no Google Sheets:**
-   - Usar `scripts/gerar-payloads.py` no lançamento inicial (`1 raw-batch` + `1 batch` escrita).
-   - **Nunca encadear vários comandos `gsheets` com `&&`** (evita multiplicar timeouts TLS). Agrupar leituras/escritas em **1 único `batch`**.
+   - Usar `scripts/gerar-payloads.py` no lançamento inicial (`1 raw-batch` + chunks `batch_write_*.json` `<= 1,1 KB` em paralelo para evitar *TLS handshake timeout* / MTU no WSL2).
+   - **Nunca encadear vários comandos `gsheets` com `&&`**; rodar chunks pequenos em chamadas paralelas separadas.
    - **Nunca sobrescrever** `N`, `Q` e `R` em `Tarefas` nem executar comandos destrutivos (`delete-sheet`, `delete-rows`, `clear`).
 7. **Velocidade e segurança no SYSAID e Teams:**
    - **SYSAID (sempre REST API v1 primeiro — ~2s/chamado!):** executar `GET /api/v1/sr`, `POST /api/v1/sr/{id}/activity` (`userId: 25422` int, `fromTime`/`toTime` epoch ms) e `PUT /api/v1/sr/{id}` em **1 único `evaluate_script`** na aba logada. **Nunca** navegar telas nem clicar no *DateTimePicker*, exceto em fallback se a API falhar.
@@ -37,7 +37,7 @@ Automatizar o ciclo completo de registro e fechamento de entregas de desenvolvim
 1. **Coleta inicial em paralelo:** `git log -n 20 --date=iso --oneline` + 1 leitura das últimas linhas de `Tarefas!A:B` e `Atividades!A:C` (sem reler `Tabelas`).
 2. **Seleção interativa (`ask_question`):** Período, Projeto, Status, Serviço/Atividade e ação no Teams.
 3. **Gerar payloads localmente:** montar `<scratch>/spec.json` e rodar `scripts/gerar-payloads.py`.
-4. **Gravar em 2 chamadas `gsheets`:** `raw-batch` (molde + formatos) → `batch` (escrita única de `Tarefas` + `Atividades`).
+4. **Gravar em chamadas paralelas (`gsheets`):** `raw-batch` (molde + formatos) → chunks `batch_write_*.json` (`<= 1,1 KB`) em paralelo.
 5. **Postagem rápida no Teams (`/browser`):** assunto + 2 `@menções` reais + injeção de `teams_body.html` via `evaluate_script`.
 
 ## Fluxo 2 — Fechamento Rápido no SYSAID (`/atualizar-sysaid`)

@@ -81,11 +81,11 @@
 
 ---
 
-## 4. Pipeline Rápido do Google Sheets (apenas 2 gravações!)
+## 4. Pipeline Rápido do Google Sheets (chunks `<= 1,1 KB` em paralelo!)
 
-Para minimizar o overhead de inicialização do CLI `gsheets`, **sempre agrupe operações**:
+> **Regra anti-timeout (WSL2/MTU):** POSTs maiores que ~1,5 KB para `sheets.googleapis.com` podem sofrer `TLS handshake timeout` no WSL2. Por isso, o `gerar-payloads.py` fatia automaticamente a escrita em arquivos pequenos (`batch_write_01.json`, `batch_write_02.json`, ... — 1 tarefa ou até 2 atividades por arquivo, `<= 1,1 KB`), que rodam em **paralelo em ~2 segundos** com 100% de confiabilidade. **Nunca** encadeie comandos `gsheets` com `&&`.
 
-1. **1 única leitura de estado atual** (via `gsheets mutate batch` com `"op": "read"` ou 1 leitura curta das últimas linhas de `Tarefas!A:B` e `Atividades!A:C`).
+1. **1 leitura inicial** das últimas linhas de `Tarefas!A:B` e `Atividades!A:C`.
 2. **Gerar todos os JSONs + HTML do Teams localmente em milissegundos:**
    ```bash
    python3 ~/ai-factory/skills/monitor-tarefas-sysaid/scripts/gerar-payloads.py \
@@ -93,20 +93,15 @@ Para minimizar o overhead de inicialização do CLI `gsheets`, **sempre agrupe o
      --out-dir <scratch>/payloads
    ```
    O script valida automaticamente: jornada `08:00–17:00`, proibição de almoço `12:00–13:00`, horas redondas, fins de semana, feriados 2026 e valores de dropdown (`" Pendente"`).
-3. **Gravação 1 — preparar molde e formatação (`1 raw-batch`):**
+3. **Passo 1 — preparar molde e formatação (`1 raw-batch`):**
    ```bash
    gsheets mutate raw-batch 1Vxljabuwks5ScY-vXbDkNyewsEbazIGYB3dEeSvALWc \
      -f <scratch>/payloads/raw_batch_prepare.json
    ```
-   *(Copia fórmulas/validações de `Tarefas` + formatação de data `PASTE_FORMAT` de `Atividades` na mesma chamada!)*
-4. **Gravação 2 — escrever `Tarefas` + `Atividades` juntos (`1 batch`):**
+4. **Passo 2 — executar os chunks `batch_write_*.json` em chamadas paralelas separadas:**
    ```bash
-   gsheets mutate batch 1Vxljabuwks5ScY-vXbDkNyewsEbazIGYB3dEeSvALWc \
-     -f <scratch>/payloads/batch_write.json
+   gsheets mutate batch 1Vxljabuwks5ScY-vXbDkNyewsEbazIGYB3dEeSvALWc -f <scratch>/payloads/batch_write_01.json
+   gsheets mutate batch 1Vxljabuwks5ScY-vXbDkNyewsEbazIGYB3dEeSvALWc -f <scratch>/payloads/batch_write_02.json
+   # ... (rodar em paralelo!)
    ```
-5. **Verificação rápida (`1 batch` de leitura):**
-   ```bash
-   gsheets mutate batch 1Vxljabuwks5ScY-vXbDkNyewsEbazIGYB3dEeSvALWc \
-     -f <scratch>/payloads/batch_verify.json
-   ```
-   *(Confirma valores formatados e fórmulas `N`, `Q`, `R` recalculadas em 1 única ida à API.)*
+5. **Passo 3 — verificação rápida (`readonly read` em paralelo):** conferir as novas linhas em `Tarefas` (incluindo fórmulas `N`, `Q`, `R`) e `Atividades`.

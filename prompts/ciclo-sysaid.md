@@ -34,7 +34,7 @@ Colete em **uma única rodada** todos os parâmetros ainda não informados (usan
 ## 3. Fase A — Git, Planilha e Microsoft Teams (execução imediata)
 1. Se autorizado no passo 2, faça o commit padronizado (verificando ausência de segredos) e `git push`.
 2. Monte `<scratch>/spec.json` com os commits do período (1 tarefa por commit, 8h úteis/dia, blocos redondos, sem almoço `12:00–13:00`, sem fins de semana/feriados) e execute `scripts/gerar-payloads.py`.
-3. Execute apenas **2 chamadas de escrita `gsheets`** (sem encadear `&&`): `raw-batch` (`raw_batch_prepare.json`) e `batch` (`batch_write.json`).
+3. Execute `raw-batch` (`raw_batch_prepare.json`) e em seguida dispare os chunks `batch_write_*.json` (`<= 1,1 KB`) em **chamadas paralelas separadas** (sem encadear `&&`, evitando *TLS handshake timeout*).
 4. Publique a solicitação de chamados no **Microsoft Teams Web** (`teams.cloud.microsoft/`, **Desenvolvimento → Comunicados**) usando o fluxo rápido de `template-teams.md` (2 `@menções` reais + injeção instantânea de `teams_body.html` via `evaluate_script`).
 
 ## 4. Fase B — Espera inteligente pela criação no SYSAID (via `schedule` + `GET /api/v1/sr`)

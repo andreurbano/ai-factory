@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Gera payloads otimizados para MonitorDeTarefas (gsheets) e Microsoft Teams Web.
 
-Reduz a gravação no Google Sheets para apenas 2 chamadas (1 raw-batch + 1 batch)
-e gera o HTML pronto para inserção instantânea no editor do Microsoft Teams.
+Fatia automaticamente a escrita no Google Sheets em chunks pequenos (<= ~1,1 KB
+cada, 1 tarefa ou até 2 atividades por arquivo) para execução paralela sem
+estourar MTU / TLS handshake timeout no WSL2, além de gerar o HTML do Teams.
 """
 
 from __future__ import annotations
@@ -307,23 +308,42 @@ def main() -> int:
         ]
     }
 
-    batch_write = [
-        {
-            "op": "write",
-            "range": f"Tarefas!A{first_t_row}:M{last_new_t_row}",
-            "data": tarefas_am_rows,
-        },
-        {
-            "op": "write",
-            "range": f"Tarefas!P{first_t_row}:P{last_new_t_row}",
-            "data": tarefas_p_rows,
-        },
-        {
-            "op": "write",
-            "range": f"Atividades!A{first_a_row}:F{last_new_a_row}",
-            "data": atividades_rows,
-        },
-    ]
+    # Fatia automaticamente a escrita em chunks pequenos (<= ~1.1 KB por arquivo)
+    # para evitar TLS handshake timeout / MTU blackhole em POSTs grandes no WSL2.
+    write_chunk_files: list[str] = []
+    chunk_idx = 0
+
+    def emit_chunk(ops: list[dict]) -> None:
+        nonlocal chunk_idx
+        chunk_idx += 1
+        fname = out_dir / f"batch_write_{chunk_idx:02d}.json"
+        fname.write_text(json.dumps(ops, ensure_ascii=False), encoding="utf-8")
+        write_chunk_files.append(str(fname))
+
+    # 1 tarefa por chunk (A:M + P)
+    for idx, (t_row, p_row) in enumerate(zip(tarefas_am_rows, tarefas_p_rows)):
+        row_num = first_t_row + idx
+        emit_chunk(
+            [
+                {"op": "write", "range": f"Tarefas!A{row_num}:M{row_num}", "data": [t_row]},
+                {"op": "write", "range": f"Tarefas!P{row_num}:P{row_num}", "data": [p_row]},
+            ]
+        )
+
+    # Atividades em grupos de ate 2 linhas por chunk (~600 bytes cada)
+    for start in range(0, n_ativ, 2):
+        end = min(start + 2, n_ativ)
+        r_start = first_a_row + start
+        r_end = first_a_row + end - 1
+        emit_chunk(
+            [
+                {
+                    "op": "write",
+                    "range": f"Atividades!A{r_start}:F{r_end}",
+                    "data": atividades_rows[start:end],
+                }
+            ]
+        )
 
     batch_verify = [
         {"op": "read", "range": f"Tarefas!A{first_t_row}:R{last_new_t_row}"},
@@ -334,9 +354,6 @@ def main() -> int:
 
     (out_dir / "raw_batch_prepare.json").write_text(
         json.dumps(raw_batch_prepare, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    (out_dir / "batch_write.json").write_text(
-        json.dumps(batch_write, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     (out_dir / "batch_verify.json").write_text(
         json.dumps(batch_verify, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -349,12 +366,10 @@ def main() -> int:
         "tarefas_count": n_tarefas,
         "atividades_count": n_ativ,
         "ids_sysaid": [t["id_sysaid"] for t in teams_tarefas],
-        "files": [
-            str(out_dir / "raw_batch_prepare.json"),
-            str(out_dir / "batch_write.json"),
-            str(out_dir / "batch_verify.json"),
-            str(out_dir / "teams_body.html"),
-        ],
+        "raw_batch_prepare": str(out_dir / "raw_batch_prepare.json"),
+        "write_chunks": write_chunk_files,
+        "batch_verify": str(out_dir / "batch_verify.json"),
+        "teams_body_html": str(out_dir / "teams_body.html"),
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0

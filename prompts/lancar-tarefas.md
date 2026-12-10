@@ -29,10 +29,10 @@ Executar o fluxo completo e **otimizado para máxima velocidade** da skill `moni
      python3 ~/ai-factory/skills/monitor-tarefas-sysaid/scripts/gerar-payloads.py \
        --input <scratch>/spec.json --out-dir <scratch>/payloads
      ```
-4. **Gravar e verificar na planilha em apenas 3 chamadas `gsheets`:**
-   - **Chamada 1:** `gsheets mutate raw-batch 1Vxljabuwks5ScY-vXbDkNyewsEbazIGYB3dEeSvALWc -f <scratch>/payloads/raw_batch_prepare.json` *(copia linha-molde de `Tarefas` + formatação de `Atividades` juntos)*.
-   - **Chamada 2:** `gsheets mutate batch 1Vxljabuwks5ScY-vXbDkNyewsEbazIGYB3dEeSvALWc -f <scratch>/payloads/batch_write.json` *(grava `Tarefas` e `Atividades` juntos)*.
-   - **Chamada 3:** `gsheets mutate batch 1Vxljabuwks5ScY-vXbDkNyewsEbazIGYB3dEeSvALWc -f <scratch>/payloads/batch_verify.json` *(confirma valores e fórmulas recalculadas)*.
+4. **Gravar e verificar na planilha em chunks `<= 1,1 KB` (em paralelo, sem encadear `&&`):**
+   - **Passo 1:** `gsheets mutate raw-batch 1Vxljabuwks5ScY-vXbDkNyewsEbazIGYB3dEeSvALWc -f <scratch>/payloads/raw_batch_prepare.json` *(copia linha-molde de `Tarefas` + formatação de `Atividades` juntos)*.
+   - **Passo 2:** disparar em **chamadas paralelas separadas** cada chunk `batch_write_01.json`, `batch_write_02.json`, ... gerado pelo `gerar-payloads.py` *(evita `TLS handshake timeout` de POSTs grandes no WSL2)*.
+   - **Passo 3:** verificar com `readonly read` em paralelo as linhas gravadas em `Tarefas` (fórmulas `N`, `Q`, `R`) e `Atividades`.
 5. **Postagem rápida no Microsoft Teams Web (`/browser`):**
    - Passe ao subagente `browser` o HTML exato gerado em `<scratch>/payloads/teams_body.html` e instrua seguir o fluxo híbrido rápido de `template-teams.md`:
      - Selecionar aba `teams.cloud.microsoft` (`Desenvolvimento → Comunicados`).
