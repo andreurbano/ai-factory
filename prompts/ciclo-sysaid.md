@@ -35,23 +35,22 @@ Colete em **uma única rodada** todos os parâmetros ainda não informados (usan
 1. Se autorizado no passo 2, faça o commit padronizado (verificando ausência de segredos) e `git push`.
 2. Monte `<scratch>/spec.json` com os commits do período (1 tarefa por commit, 8h úteis/dia, blocos redondos, sem almoço `12:00–13:00`, sem fins de semana/feriados) e execute `scripts/gerar-payloads.py`.
 3. Execute `raw-batch` (`raw_batch_prepare.json`) e em seguida dispare os chunks `batch_write_*.json` (`<= 1,1 KB`) em **chamadas paralelas separadas** (sem encadear `&&`, evitando *TLS handshake timeout*).
-4. Publique a solicitação de chamados no **Microsoft Teams Web** (`teams.cloud.microsoft/`, **Desenvolvimento → Comunicados**) usando o fluxo rápido de `template-teams.md` (2 `@menções` reais + injeção instantânea de `teams_body.html` via `evaluate_script`).
+4. Publique a solicitação de chamados no **Microsoft Teams Web** (`teams.cloud.microsoft/`, **Desenvolvimento → Comunicados**) usando o subagente `browser` com **`Model: "flash"`** e o fluxo rápido de `template-teams.md` (2 `@menções` reais + injeção instantânea de `teams_body.html` via `evaluate_script`).
 
 ## 4. Fase B — Espera inteligente pela criação no SYSAID (via `schedule` + `GET /api/v1/sr`)
 1. **Nunca use `sleep` no shell.** Agende o timer nativo com `schedule` (`DurationSeconds: 3600` para 1h ou `7200` para 2h) passando no `Prompt` os códigos provisórios (`999xxx`), hashes dos commits, títulos esperados e contador de tentativas (`tentativa 1/N`).
 2. Ao acordar em cada tentativa:
-   - Execute **1 único `evaluate_script`** na aba `https://centraldeservicos.fiocruz.br/` chamando `GET /api/v1/sr?responsibility=25422&limit=10&fields=title,status,insert_time,update_time,close_time,due_date,description` (< 1s, sem navegar nem tirar snapshots!).
+   - Execute **1 único `evaluate_script`** via subagente `browser` (**`Model: "flash"`**) na aba `https://centraldeservicos.fiocruz.br/` usando o JS gerado por `scripts/gerar-sysaid-ops.py list-js` (< 1s, sem navegar nem tirar snapshots!).
    - Se retornar `401`/`403` ou tela de login/MFA/CAPTCHA, **pare imediatamente** e notifique o usuário.
    - Case cada tarefa `999xxx` usando **hash do commit `(Commit: <hash>)` na descrição + título**. Se houver ambiguidade, **não adivinhe** — pause e pergunte ao usuário.
    - Se todos os chamados foram encontrados, avance para a **Fase C**. Caso contrário, reagende novo `schedule` (`1800` ou `3600`s) até o limite de tentativas.
 
 ## 5. Fase C — Execução Rápida via SYSAID REST API v1 + Sync em 1 `batch`
-1. **Lançar Atividades no SYSAID (~1s/chamado via `evaluate_script`):** conferir anti-duplicidade e enviar cada atividade via `POST /api/v1/sr/{id}/activity` com `{ userId: 25422, fromTime, toTime, description }`.
-2. **Solução e Status (`PUT /api/v1/sr/{id}`):**
+1. **Lançar Atividades + Solução + Status no SYSAID (~2s/chamado via `gerar-sysaid-ops.py exec-js` + `browser` `Model: "flash"`):**
    - Redija a **Solução** padronizada em PT-BR (`knowledge-base/sysaid-fluxo-atendimento.md`).
-   - **Modo Semi-autônomo:** pause exibindo o texto da `Solução` e peça 1 confirmação para gravar via `PUT /api/v1/sr/{id}` e definir o `Status` (`108` `Em Atendimento` ou `110` `Em Validação pelo Solicitante`).
-   - **Modo 100% autônomo** *(ou após confirmação)*: envie `PUT /api/v1/sr/{id}` com `status: "110"` + `solution` e logo em seguida `GET /api/v1/sr/{id}` para ler as 4 datas finais atualizadas (`insert_time`, `update_time`, `close_time`, `due_date`).
-3. **Sincronização final em `MonitorDeTarefas` (1 único `gsheets mutate batch`):** atualizar `Tarefas` (`B:F`, `H`) substituindo `999xxx` pelo ID oficial + 4 datas finais + `Status`, e atualizar `Atividades` (`B`) de todas as linhas da tarefa, sem tocar em `N`, `Q`, `R`.
+   - **Modo Semi-autônomo:** lance primeiro as atividades (se ainda não lançadas), pause exibindo o texto da `Solução` e peça 1 confirmação para gravar via `PUT /api/v1/sr/{id}` e definir o `Status` (`108` `Em Atendimento` ou `110` `Em Validação pelo Solicitante`).
+   - **Modo 100% autônomo** *(ou após confirmação)*: gere o script pronto com `scripts/gerar-sysaid-ops.py exec-js` e execute em **1 único `evaluate_script`** (`POST /activity` + `PUT /sr/{id}` com `status: "110"` + `solution` + `GET /sr/{id}` para ler as 4 datas finais atualizadas).
+2. **Sincronização final em `MonitorDeTarefas` (chunks `<= 1,1 KB` paralelos):** gere os chunks com `scripts/gerar-sysaid-ops.py sync-sheets` e dispare em chamadas paralelas separadas (`gsheets mutate batch`), atualizando `Tarefas` (`B:F`, `H`) e `Atividades` (`B`) sem tocar em `N`, `Q`, `R`.
 
 # Regras
 - Responda sempre em **português do Brasil**.

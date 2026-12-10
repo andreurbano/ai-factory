@@ -16,7 +16,8 @@ Automatizar o ciclo completo de registro e fechamento de entregas de desenvolvim
 - Padrão rápido do Microsoft Teams (2 `@menções` + colagem HTML em 1 passo): [references/template-teams.md](./references/template-teams.md)
 - Motor rápido do SYSAID via **REST API v1** (`/api/v1/sr`, `/activity`, códigos de `status`, `userId=25422`): [references/sysaid-atividades-solucao.md](./references/sysaid-atividades-solucao.md)
 - Regras institucionais do SYSAID (Base de Conhecimento sincronizada): [references/kb/sysaid-fluxo-atendimento.md](./references/kb/sysaid-fluxo-atendimento.md)
-- Gerador local de payloads validados (`raw_batch_prepare.json`, chunks `batch_write_*.json` `<= 1,1 KB`, `batch_verify.json`, `teams_body.html`): [scripts/gerar-payloads.py](./scripts/gerar-payloads.py)
+- Gerador local de payloads da planilha + Teams (`raw_batch_prepare.json`, chunks `batch_write_*.json` `<= 1,1 KB`, `teams_body.html`): [scripts/gerar-payloads.py](./scripts/gerar-payloads.py)
+- Gerador Script-First do SYSAID (`list-js`, `exec-js` com epoch ms pré-calculados e `sync-sheets` em chunks `<= 1,1 KB`): [scripts/gerar-sysaid-ops.py](./scripts/gerar-sysaid-ops.py)
 
 ## Regras de Negócio e Performance Obrigatórias
 1. **Granularidade:** criar sempre **1 tarefa na aba `Tarefas` para cada commit** do período (em ordem cronológica).
@@ -28,8 +29,9 @@ Automatizar o ciclo completo de registro e fechamento de entregas de desenvolvim
    - Usar `scripts/gerar-payloads.py` no lançamento inicial (`1 raw-batch` + chunks `batch_write_*.json` `<= 1,1 KB` em paralelo para evitar *TLS handshake timeout* / MTU no WSL2).
    - **Nunca encadear vários comandos `gsheets` com `&&`**; rodar chunks pequenos em chamadas paralelas separadas.
    - **Nunca sobrescrever** `N`, `Q` e `R` em `Tarefas` nem executar comandos destrutivos (`delete-sheet`, `delete-rows`, `clear`).
-7. **Velocidade e segurança no SYSAID e Teams:**
-   - **SYSAID (sempre REST API v1 primeiro — ~2s/chamado!):** executar `GET /api/v1/sr`, `POST /api/v1/sr/{id}/activity` (`userId: 25422` int, `fromTime`/`toTime` epoch ms) e `PUT /api/v1/sr/{id}` em **1 único `evaluate_script`** na aba logada. **Nunca** navegar telas nem clicar no *DateTimePicker*, exceto em fallback se a API falhar.
+7. **Velocidade e segurança no SYSAID e Teams (Combo Flash + Script-First):**
+   - **Subagente `browser` sempre com `Model: "flash"`:** em tarefas operacionais de rotina (colagem HTML no Teams e `evaluate_script` no SYSAID), invocar o subagente `browser` explicitamente com `Model: "flash"` (3x–5x mais rápido!).
+   - **SYSAID (sempre `gerar-sysaid-ops.py` + REST API v1 — ~2s/chamado!):** gerar o JS pronto localmente via `scripts/gerar-sysaid-ops.py` (`list-js` / `exec-js`) e executar em **1 único `evaluate_script`** na aba logada (`userId: 25422` int, `fromTime`/`toTime` epoch ms pré-calculados). **Nunca** navegar telas nem clicar no *DateTimePicker*, exceto em fallback se a API falhar.
    - **Teams:** digitar apenas as **2 `@menções` reais** e injetar `teams_body.html` em 1 passo; pausar antes de **Postar** salvo autorização explícita.
    - **SYSAID segurança:** conferir anti-duplicidade antes de lançar atividades, nunca alterar `Status` nem gravar `Solução` sem aprovação explícita do usuário.
 

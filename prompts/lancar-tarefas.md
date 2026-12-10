@@ -33,8 +33,8 @@ Executar o fluxo completo e **otimizado para máxima velocidade** da skill `moni
    - **Passo 1:** `gsheets mutate raw-batch 1Vxljabuwks5ScY-vXbDkNyewsEbazIGYB3dEeSvALWc -f <scratch>/payloads/raw_batch_prepare.json` *(copia linha-molde de `Tarefas` + formatação de `Atividades` juntos)*.
    - **Passo 2:** disparar em **chamadas paralelas separadas** cada chunk `batch_write_01.json`, `batch_write_02.json`, ... gerado pelo `gerar-payloads.py` *(evita `TLS handshake timeout` de POSTs grandes no WSL2)*.
    - **Passo 3:** verificar com `readonly read` em paralelo as linhas gravadas em `Tarefas` (fórmulas `N`, `Q`, `R`) e `Atividades`.
-5. **Postagem rápida no Microsoft Teams Web (`/browser`):**
-   - Passe ao subagente `browser` o HTML exato gerado em `<scratch>/payloads/teams_body.html` e instrua seguir o fluxo híbrido rápido de `template-teams.md`:
+5. **Postagem rápida no Microsoft Teams Web (`/browser` com `Model: "flash"`):**
+   - Invoque o subagente `browser` usando **`Model: "flash"`** passando o HTML exato gerado em `<scratch>/payloads/teams_body.html` e instrua seguir o fluxo híbrido rápido de `template-teams.md`:
      - Selecionar aba `teams.cloud.microsoft` (`Desenvolvimento → Comunicados`).
      - Preencher Assunto `Criar chamados para SYSAID`.
      - Digitar apenas as **2 `@menções` reais** (`@Adalberto Lamim da Silva` e `@Suellen da Silva Pinudo Gomes`).

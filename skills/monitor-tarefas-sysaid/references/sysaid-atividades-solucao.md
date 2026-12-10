@@ -2,7 +2,24 @@
 
 Procedimento validado em produção (`https://centraldeservicos.fiocruz.br/`) que reduz cada operação no SYSAID de **4–18 minutos para ~2–4 segundos**, sem cliques, sem *snapshots* pesados, sem *DateTimePicker* e sem modal de Base de Conhecimento.
 
-> **Regra de ouro de velocidade:** use sempre **1 único `evaluate_script`** na aba já autenticada de `centraldeservicos.fiocruz.br` (`{ credentials: 'include' }`). Use a interface gráfica (`SREdit.jsp`) **somente como fallback** caso algum endpoint REST retorne erro inesperado.
+> **Regra de ouro de velocidade (Combo Flash + Script-First):**
+> 1. Gere o JS pronto e os chunks da planilha localmente via `scripts/gerar-sysaid-ops.py` (evita o LLM gastar segundos escrevendo JS e calculando epoch ms).
+> 2. Invoque o subagente `browser` sempre com **`Model: "flash"`** e execute **1 único `evaluate_script`** na aba já autenticada de `centraldeservicos.fiocruz.br` (`{ credentials: 'include' }`).
+> 3. Use a interface gráfica (`SREdit.jsp`) **somente como fallback** caso algum endpoint REST retorne erro inesperado.
+
+### Comandos do Gerador `scripts/gerar-sysaid-ops.py`
+```bash
+# 1) Gerar JS pronto para listar os últimos chamados atribuídos (userId=25422)
+python3 ~/ai-factory/skills/monitor-tarefas-sysaid/scripts/gerar-sysaid-ops.py list-js
+
+# 2) Gerar JS pronto (epoch ms -03:00 pré-calculados) para POST /activity + PUT /sr + GET /sr
+python3 ~/ai-factory/skills/monitor-tarefas-sysaid/scripts/gerar-sysaid-ops.py exec-js \
+  --input <scratch>/sysaid_exec_spec.json --out <scratch>/sysaid_exec.js
+
+# 3) Gerar chunks <= 1.1KB para sincronizar MonitorDeTarefas em paralelo
+python3 ~/ai-factory/skills/monitor-tarefas-sysaid/scripts/gerar-sysaid-ops.py sync-sheets \
+  --input <scratch>/sysaid_sync_spec.json --out-dir <scratch>/sync_chunks
+```
 
 ---
 
