@@ -1,7 +1,7 @@
 # Padrão Oficial — Postagem Rápida no Microsoft Teams (Abertura de Chamados SYSAID)
 
 ## 1. Destino no Microsoft Teams Web
-- **URL:** `https://teams.cloud.microsoft/`
+- **URL:** `teams.cloud.microsoft/`
 - **Equipe:** `Desenvolvimento`
 - **Canal:** `Comunicados`
 - **Aba:** `Posts` / `Postagens`
