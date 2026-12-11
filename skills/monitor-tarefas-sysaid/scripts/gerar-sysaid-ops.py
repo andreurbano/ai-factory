@@ -128,21 +128,18 @@ def cmd_list_js(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_exec_js(args: argparse.Namespace) -> int:
-    raw = Path(args.input).read_text(encoding="utf-8") if args.input else sys.stdin.read()
-    spec = json.loads(raw)
-
-    sr_id = str(spec["sr_id"]).strip()
-    user_id = int(spec.get("user_id", SYSAID_USER_ID_DEFAULT))
-    status_id = resolve_status_id(spec.get("status"))
-    solution = spec.get("solution")
+def build_ticket_cfg(item: dict) -> dict:
+    sr_id = str(item["sr_id"]).strip()
+    user_id = int(item.get("user_id", SYSAID_USER_ID_DEFAULT))
+    status_id = resolve_status_id(item.get("status"))
+    solution = item.get("solution")
 
     acts_payload: list[dict] = []
-    for a in spec.get("atividades", []):
+    for a in item.get("atividades", []):
         from_ms = parse_dt_to_epoch_ms(a["ini"])
         to_ms = parse_dt_to_epoch_ms(a["fim"])
         if to_ms <= from_ms:
-            raise ValueError(f"Atividade com fim <= início: {a!r}")
+            raise ValueError(f"Atividade com fim <= início no chamado {sr_id}: {a!r}")
         acts_payload.append(
             {
                 "userId": user_id,
@@ -158,38 +155,63 @@ def cmd_exec_js(args: argparse.Namespace) -> int:
     if solution is not None:
         put_info.append({"key": "solution", "value": str(solution)})
 
-    cfg = {
+    return {
         "srId": sr_id,
         "activities": acts_payload,
         "putBody": {"id": sr_id, "info": put_info} if put_info else None,
+        "_meta": {
+            "sr_id": sr_id,
+            "activities_count": len(acts_payload),
+            "status_id": status_id,
+            "has_solution": solution is not None,
+        },
     }
-    cfg_json = json.dumps(cfg, ensure_ascii=False)
+
+
+def cmd_exec_js(args: argparse.Namespace) -> int:
+    raw = Path(args.input).read_text(encoding="utf-8") if args.input else sys.stdin.read()
+    spec = json.loads(raw)
+
+    # Aceita tanto 1 chamado ({sr_id, ...}) quanto lote ({tickets: [{sr_id, ...}, ...]})
+    # para executar múltiplos chamados em 1 único evaluate_script (evita prompts concorrentes).
+    raw_items = spec["tickets"] if isinstance(spec.get("tickets"), list) else [spec]
+    if not raw_items:
+        raise ValueError("Lista 'tickets' não pode estar vazia.")
+
+    built = [build_ticket_cfg(item) for item in raw_items]
+    metas = [b.pop("_meta") for b in built]
+    cfg_json = json.dumps(built, ensure_ascii=False)
 
     js = (
         f"async () => {{"
-        f"const cfg={cfg_json};"
-        "const t0=performance.now();const actResults=[];"
+        f"const tickets={cfg_json};"
+        "const tAll=performance.now();const results=[];"
+        "for(const cfg of tickets){"
+        "const t0=performance.now();const actResults=[];let failed=null;"
         "for(const a of cfg.activities){"
         "const r=await fetch(`/api/v1/sr/${cfg.srId}/activity`,{method:'POST',credentials:'include',"
         "headers:{'Content-Type':'application/json'},body:JSON.stringify(a)});"
         "const txt=await r.text();actResults.push({status:r.status,ok:r.ok,body:txt.slice(0,120)});"
-        "if(!r.ok)return{ok:false,step:'activity',actResults};"
+        "if(!r.ok){failed={ok:false,srId:cfg.srId,step:'activity',actResults};break;}"
         "}"
+        "if(failed){results.push(failed);continue;}"
         "let putStatus=null;"
         "if(cfg.putBody){"
         "const pr=await fetch(`/api/v1/sr/${cfg.srId}`,{method:'PUT',credentials:'include',"
         "headers:{'Content-Type':'application/json'},body:JSON.stringify(cfg.putBody)});"
         "putStatus=pr.status;"
-        "if(!pr.ok)return{ok:false,step:'put',putStatus,body:(await pr.text()).slice(0,200),actResults};"
+        "if(!pr.ok){results.push({ok:false,srId:cfg.srId,step:'put',putStatus,body:(await pr.text()).slice(0,200),actResults});continue;}"
         "}"
         "const gr=await fetch(`/api/v1/sr/${cfg.srId}`,{credentials:'include'});"
         "const sr=await gr.json();"
         "const m=Object.fromEntries((sr.info||[]).map(x=>[x.key,x]));"
-        "return{ok:true,elapsedMs:Math.round(performance.now()-t0),actResults,putStatus,"
+        "results.push({ok:true,elapsedMs:Math.round(performance.now()-t0),actResults,putStatus,"
         "final:{id:sr.id,statusId:m.status?.value,status:(m.status?.valueCaption||'').trim(),"
         "insert_time:m.insert_time?.valueCaption||'',update_time:m.update_time?.valueCaption||'',"
         "close_time:m.close_time?.valueCaption||'',due_date:m.due_date?.valueCaption||'',"
-        "solutionLen:(m.solution?.value||'').length}};"
+        "solutionLen:(m.solution?.value||'').length}});"
+        "}"
+        "return{ok:results.every(x=>x.ok),totalElapsedMs:Math.round(performance.now()-tAll),results};"
         "}"
     )
 
@@ -201,10 +223,8 @@ def cmd_exec_js(args: argparse.Namespace) -> int:
             json.dumps(
                 {
                     "out": str(out_path),
-                    "sr_id": sr_id,
-                    "activities_count": len(acts_payload),
-                    "status_id": status_id,
-                    "has_solution": solution is not None,
+                    "tickets_count": len(metas),
+                    "tickets": metas,
                     "bytes": len(js.encode("utf-8")),
                 },
                 ensure_ascii=False,

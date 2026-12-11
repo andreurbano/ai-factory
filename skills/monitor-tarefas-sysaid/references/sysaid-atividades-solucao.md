@@ -4,8 +4,9 @@ Procedimento validado em produção (`https://centraldeservicos.fiocruz.br/`) qu
 
 > **Regra de ouro de velocidade (Combo Flash + Script-First):**
 > 1. Gere o JS pronto e os chunks da planilha localmente via `scripts/gerar-sysaid-ops.py` (evita o LLM gastar segundos escrevendo JS e calculando epoch ms).
-> 2. Invoque o subagente `browser` sempre com **`Model: "flash"`** e execute **1 único `evaluate_script`** na aba já autenticada de `centraldeservicos.fiocruz.br` (`{ credentials: 'include' }`).
-> 3. Use a interface gráfica (`SREdit.jsp`) **somente como fallback** caso algum endpoint REST retorne erro inesperado.
+> 2. **Nunca dispare 2 `evaluate_script` simultâneos!** Se houver 2 ou mais chamados, agrupe todos em `{"tickets": [...]}` no `exec-js` para rodar em **1 único `evaluate_script`** (evita competição de prompts de permissão!).
+> 3. Invoque o subagente `browser` sempre com **`Model: "flash"`** na aba já autenticada de `centraldeservicos.fiocruz.br` (`{ credentials: 'include' }`).
+> 4. Use a interface gráfica (`SREdit.jsp`) **somente como fallback** caso algum endpoint REST retorne erro inesperado.
 
 ### Comandos do Gerador `scripts/gerar-sysaid-ops.py`
 ```bash

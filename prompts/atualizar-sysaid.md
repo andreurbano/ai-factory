@@ -17,9 +17,9 @@ Executar o fluxo rápido pós-abertura de chamados no SYSAID seguindo a skill `m
      1. Quais chamados recebem lançamento de **Atividades** no SYSAID;
      2. Se deve gravar a **Solução** no SYSAID;
      3. Qual **Status final** aplicar (`Manter atual`, `Em Atendimento` = `108`, ou `Em Validação pelo Solicitante` = `110`).
-4. **Executar tudo no SYSAID em 1 único `evaluate_script` (~2–3s por chamado, `Model: "flash"`):**
-   - Gere o JS pronto (com epoch ms `-03:00` e `userId: 25422` pré-calculados) rodando `python3 ~/ai-factory/skills/monitor-tarefas-sysaid/scripts/gerar-sysaid-ops.py exec-js --input <scratch>/sysaid_exec_spec.json --out <scratch>/sysaid_exec.js`.
-   - Envie o conteúdo de `<scratch>/sysaid_exec.js` ao subagente `browser` (`Model: "flash"`) para disparar em **1 única chamada `evaluate_script`**: `POST /api/v1/sr/{id}/activity`, `PUT /api/v1/sr/{id}` (se aprovados) e `GET /api/v1/sr/{id}` retornando as 4 datas finais atualizadas (`insert_time`, `update_time`, `close_time`, `due_date`) e o `status` confirmado.
+4. **Executar tudo no SYSAID em 1 único `evaluate_script` (~2–4s total, `Model: "flash"`):**
+   - Gere o JS pronto (com epoch ms `-03:00` e `userId: 25422` pré-calculados; se houver 2+ chamados, agrupe todos em `{"tickets": [...]}`) rodando `python3 ~/ai-factory/skills/monitor-tarefas-sysaid/scripts/gerar-sysaid-ops.py exec-js --input <scratch>/sysaid_exec_spec.json --out <scratch>/sysaid_exec.js`.
+   - Envie `<scratch>/sysaid_exec.js` ao subagente `browser` (`Model: "flash"`) para disparar em **1 única chamada `evaluate_script`** (nunca dispare 2 `evaluate_script` simultâneos!): `POST /api/v1/sr/{id}/activity`, `PUT /api/v1/sr/{id}` (se aprovados) e `GET /api/v1/sr/{id}` retornando as 4 datas finais atualizadas (`insert_time`, `update_time`, `close_time`, `due_date`) e o `status` confirmado de todos os chamados.
    - *(Usar UI `SREdit.jsp` + modal KB `NÃO` apenas como fallback se a API REST falhar.)*
 5. **Sincronizar `MonitorDeTarefas` em chunks `<= 1,1 KB` paralelos:**
    - Gere os chunks com `python3 ~/ai-factory/skills/monitor-tarefas-sysaid/scripts/gerar-sysaid-ops.py sync-sheets --input <scratch>/sysaid_sync_spec.json --out-dir <scratch>/sync_chunks` e dispare cada `sync_sheets_*.json` em chamadas paralelas separadas (`gsheets mutate batch`, **nunca encadeando com `&&`**).

@@ -31,7 +31,7 @@ Automatizar o ciclo completo de registro e fechamento de entregas de desenvolvim
    - **Nunca sobrescrever** `N`, `Q` e `R` em `Tarefas` nem executar comandos destrutivos (`delete-sheet`, `delete-rows`, `clear`).
 7. **Velocidade e segurança no SYSAID e Teams (Combo Flash + Script-First):**
    - **Subagente `browser` sempre com `Model: "flash"`:** em tarefas operacionais de rotina (colagem HTML no Teams e `evaluate_script` no SYSAID), invocar o subagente `browser` explicitamente com `Model: "flash"` (3x–5x mais rápido!).
-   - **SYSAID (sempre `gerar-sysaid-ops.py` + REST API v1 — ~2s/chamado!):** gerar o JS pronto localmente via `scripts/gerar-sysaid-ops.py` (`list-js` / `exec-js`) e executar em **1 único `evaluate_script`** na aba logada (`userId: 25422` int, `fromTime`/`toTime` epoch ms pré-calculados). **Nunca** navegar telas nem clicar no *DateTimePicker*, exceto em fallback se a API falhar.
+   - **SYSAID (sempre `gerar-sysaid-ops.py` + REST API v1 — ~2s/chamado!):** gerar o JS pronto localmente via `scripts/gerar-sysaid-ops.py` (`list-js` / `exec-js`, agrupando múltiplos chamados em `{"tickets": [...]}`) e executar em **1 único `evaluate_script`** na aba logada (**nunca** disparar 2 `evaluate_script` simultâneos para evitar competição de prompts de permissão!). **Nunca** navegar telas nem clicar no *DateTimePicker*, exceto em fallback se a API falhar.
    - **Teams:** digitar apenas as **2 `@menções` reais** e injetar `teams_body.html` em 1 passo; pausar antes de **Postar** salvo autorização explícita.
    - **SYSAID segurança:** conferir anti-duplicidade antes de lançar atividades, nunca alterar `Status` nem gravar `Solução` sem aprovação explícita do usuário.
 

@@ -49,7 +49,7 @@ Colete em **uma única rodada** todos os parâmetros ainda não informados (usan
 1. **Lançar Atividades + Solução + Status no SYSAID (~2s/chamado via `gerar-sysaid-ops.py exec-js` + `browser` `Model: "flash"`):**
    - Redija a **Solução** padronizada em PT-BR (`knowledge-base/sysaid-fluxo-atendimento.md`).
    - **Modo Semi-autônomo:** lance primeiro as atividades (se ainda não lançadas), pause exibindo o texto da `Solução` e peça 1 confirmação para gravar via `PUT /api/v1/sr/{id}` e definir o `Status` (`108` `Em Atendimento` ou `110` `Em Validação pelo Solicitante`).
-   - **Modo 100% autônomo** *(ou após confirmação)*: gere o script pronto com `scripts/gerar-sysaid-ops.py exec-js` e execute em **1 único `evaluate_script`** (`POST /activity` + `PUT /sr/{id}` com `status: "110"` + `solution` + `GET /sr/{id}` para ler as 4 datas finais atualizadas).
+   - **Modo 100% autônomo** *(ou após confirmação)*: gere o script pronto com `scripts/gerar-sysaid-ops.py exec-js` (agrupando múltiplos chamados em `{"tickets": [...]}`) e execute em **1 único `evaluate_script`** (nunca 2 `evaluate_script` simultâneos!) executando `POST /activity` + `PUT /sr/{id}` com `status: "110"` + `solution` + `GET /sr/{id}` para ler as 4 datas finais atualizadas.
 2. **Sincronização final em `MonitorDeTarefas` (chunks `<= 1,1 KB` paralelos):** gere os chunks com `scripts/gerar-sysaid-ops.py sync-sheets` e dispare em chamadas paralelas separadas (`gsheets mutate batch`), atualizando `Tarefas` (`B:F`, `H`) e `Atividades` (`B`) sem tocar em `N`, `Q`, `R`.
 
 # Regras
