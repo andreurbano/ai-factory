@@ -27,3 +27,15 @@ Convenções de versionamento, branches e publicação para desenvolvimento/homo
    - Faz backup preventivo do banco destino (`dv-servicedesk` em `dv-db-lnx-v1.incqs.rj:3346`) em `backups/`.
    - Gera dump consistente (`utf8mb4`, `--single-transaction`, routines, triggers) do banco local `servicedesk_prd` e importa no destino.
    - Aplica ajustes pós-importação para ambiente containerizado (docroot `/`): reescreve `/servicedesk_prd/pics/` → `/pics/` em `glpi_entities.custom_css_code` e opcionalmente atualiza `url_base` / `url_base_api` (`DEV_URL_BASE`).
+
+## Publicação de Plugins Próprios (GLPI 12.0.3+) no Fluxo DevSecOps INCQS
+
+1. **Empacotamento e portabilidade:**
+   - Plugins próprios vivem em `plugins/<slug>/` (nunca em `marketplace/` para código interno versionado no Git).
+   - Nunca incluir `.git/` aninhado, `config/`, `files/` ou credenciais dentro do plugin sincronizado para `incqs/servicedesk.git`.
+   - Assets públicos do plugin ficam em `plugins/<slug>/public/` e URLs devem ser resolvidas dinamicamente pelas APIs/rotas do GLPI 12 (nunca hardcodear `/servicedesk_prd/`), garantindo funcionamento idêntico no **Apache local (subdiretório)** e no **Nginx/Docker (`dv-servicedesk`, docroot `/`)**.
+2. **Qualidade antes do PR:**
+   - Executar sintaxe PHP (`php8.3 -l`), revisão `/auditar-plugin-glpi` + `/code-review`, testes multi-entidade e conferência de `files/_log/php-errors.log` e `files/_log/sql-errors.log` zerados.
+3. **Promoção e rastreabilidade:**
+   - Seguir obrigatoriamente `feature/*` (ou `bugfix/*` / `hotfix/*`) → Pull Request para `main` (dispara deploy automático em `dv-servicedesk`) → `staging` → `production`, excluindo a branch após o merge.
+   - Após o commit/push, utilizar `/ciclo-sysaid` (ou `/lancar-tarefas`) para registrar as tarefas e horas no `MonitorDeTarefas`, Teams e SYSAID.

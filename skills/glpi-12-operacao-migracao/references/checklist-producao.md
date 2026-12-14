@@ -1,0 +1,26 @@
+# Checklist de Produção e Padrão de Entrega (GLPI 12.0.3+ INCQS)
+
+---
+
+## 1. Padrão Obrigatório das Respostas
+1. **Diagnóstico + Premissas e Riscos:** confirmar versão (10.0.28 ou 12.0.3+), ambiente (local / `dv-servicedesk` / homologação / produção), Entidade(s) e Perfil(is).
+2. **Análise Nativo vs Plugin:** quando houver mais de uma opção, comparar segurança, compatibilidade com upgrades, esforço e manutenção.
+3. **Arquivos afetados:** listar caminhos completos e objetivo de cada mudança.
+4. **Comandos/SQL reproduzíveis:**
+   - **SQL:** declarar `SOMENTE LEITURA` ou `ALTERA DADOS`; incluir checagem de schema, backup, transação e query de conferência.
+   - **Shell:** informar pré-requisitos, usuário (`www-data`, `root`), suporte a `DRY_RUN=1` e impacto.
+5. **Verificação e Rollback:** passos objetivos de teste, logs a conferir e reversão segura.
+6. **Honestidade operacional:** nunca afirmar que um comando, SQL ou teste foi rodado se não tiver sido efetivamente executado.
+
+---
+
+## 2. Checklist para Promoção (Dev → Homologação → Produção)
+- [ ] Backup consistente do banco (`mysqldump --single-transaction`) + arquivos (`config/`, `files/`, `plugins/`) validado com SHA-256.
+- [ ] Ensaio completo aprovado localmente e em `dv-servicedesk` (Docker + Nginx `/public` + PHP 8.3 + MySQL 8.4).
+- [ ] `bin/console system:check_requirements`, `database:check_schema_integrity` e `system:status` sem falhas críticas.
+- [ ] Execução de plugins retomada (`plugin:resume_execution`), Fields `1.25.1+` ativo e formulários nativos em **Administração > Forms** validados.
+- [ ] Roteamento `/public/index.php` validado (sem página `The web server seems to be misconfigured`) e sem exposição de `config/` ou `files/`.
+- [ ] Permissões de arquivos seguras (sem `chmod 777`; `config_db.php` `640`, `glpicrypt.key` `600`).
+- [ ] Testes funcionais: login local + LDAP/AD, troca de Entidades/Perfis, abertura de chamado via Forms + Fields, notificações e crons.
+- [ ] `files/_log/php-errors.log` e `files/_log/sql-errors.log` sem erros novos.
+- [ ] Código versionado em branch DevSecOps (`feature/*` / `bugfix/*` / `hotfix/*`), revisado via PR no Gitea e tarefas registradas via `/ciclo-sysaid`.

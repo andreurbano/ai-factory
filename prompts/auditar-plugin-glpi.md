@@ -1,0 +1,32 @@
+---
+description: Executa auditoria técnica e de segurança especializada em plugins GLPI 12.0.3+ (PHP 8.3+, permissões, anti-IDOR, SQL, hooks, migrations e portabilidade INCQS).
+---
+
+# Objetivo
+Realizar uma auditoria rigorosa em um plugin próprio de **GLPI 12.0.3+** (complementar ao `/code-review`), validando compatibilidade real com PHP `8.3+`, segurança server-side, isolamento multi-entidade e aderência ao ambiente INCQS (Apache `/public` local + Docker/Nginx `dv-servicedesk`).
+
+# Passos Obrigatórios
+1. Identifique o diretório do plugin (ou diff Git atual) e inspecione `setup.php`, `hook.php`, `composer.json`, `src/`, `front/`, `ajax/`, `templates/` e `public/`.
+2. Execute (quando acessível no workspace) verificação de sintaxe com `/usr/bin/php8.3 -l` em todos os arquivos `.php` (exceto `vendor/`).
+3. Audite obrigatoriamente os **8 eixos críticos do GLPI 12.0.3+**:
+   - **Compatibilidade GLPI 12 & PHP 8.3+:** `declare(strict_types=1);`, tipagem estrita em overrides de `CommonGLPI`/`CommonDBTM`, `Session::haveRight()` tratado como `bool`, zero uso de libs removidas do core (`Guzzle`, `league/csv`) sem `composer.json` próprio, zero alteração em arquivos do core.
+   - **Autenticação e Autorização (Server-Side):** toda página `front/`, ação POST e endpoint `ajax/` chama `Session::checkLoginUser()` e `Session::checkRight()` / `$item->check()`.
+   - **Isolamento Multi-Entidade (Anti-IDOR):** consultas e mutações respeitam `entities_id`, `is_recursive` (`getEntitiesRestrictCriteria`) e `Session::haveAccessToEntity()`.
+   - **Banco de Dados e Anti-SQLi:** zero SQL concatenado (uso exclusivo da query builder `$DB->request()` / `insert()` / `update()` / `delete()`); `Migration` idempotente (`tableExists`/`fieldExists`) e `uninstall()` limpo.
+   - **XSS e CSRF:** saída em Twig com autoescape, sem `{# raw #}` / `|raw` inseguro, `Hooks::CSRF_COMPLIANT` configurado sem gambiarras legadas de `_glpi_csrf_token`.
+   - **Hooks e Idempotência:** prevenção contra loop infinito em `ITEM_UPDATE`/`ITEM_ADD`, tratamento seguro quando `$item->input === false`, tolerância se o plugin `fields` estiver inativo, feature flag `is_active` por Entidade.
+   - **Portabilidade INCQS (`/public` + Docker/Nginx):** assets em `public/`, nenhuma URL hardcoded com `/servicedesk_prd/`, sem `.git` aninhado, sem `chmod 777` e sem credenciais/PII em código ou logs.
+   - **Integrações & SSRF:** chamadas HTTP externas com timeout, validação TLS e documentação de liberações SSRF quando apontarem para rede interna.
+
+# Regras
+- Responda sempre em **português do Brasil**.
+- Seja objetivo e direto: cite arquivo e linha exata (`[arquivo.php](file:///...#L10-L20)`) para cada achado.
+- Nunca afirme que rodou testes ou verificações que não foram efetivamente executados.
+
+# Formato de Saída
+1. **Veredito:** `APROVADO`, `APROVADO COM RESSALVAS` ou `BLOQUEADO PARA MERGE`.
+2. **Achados por Severidade:**
+   - 🔴 **Crítico / Bloqueante** (segurança, quebra fatal PHP 8.3/GLPI 12, vazamento cross-entity/segredo)
+   - 🟠 **Importante** (idempotência, performance, migrations, portabilidade Apache/Docker)
+   - 🟡 **Sugestão de Melhoria** (clareza, testes, manutenibilidade)
+3. **Checklist de Comandos de Verificação Final** (`php -l`, ciclo CLI `install/activate`, logs `php-errors.log`/`sql-errors.log`).

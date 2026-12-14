@@ -1,0 +1,36 @@
+# Catálogo e Governança de Regras de Negócio Customizadas (GLPI 12.0.3+)
+
+Fonte única da verdade para decidir **onde implementar** e **como catalogar** regras de negócio e cadastros customizados no ServiceDesk INCQS (GLPI 12.0.3+).
+
+## 1. Matriz de Decisão: Nativo vs Plugin Próprio
+
+Antes de propor ou codificar qualquer plugin PHP, percorrer esta ordem obrigatória:
+
+| Necessidade | 1ª Opção (Nativo GLPI 12) | Quando evoluir para Plugin Próprio (`glpi-plugin-regras-negocio`) |
+| :--- | :--- | :--- |
+| **Formulários de solicitação** | Módulo nativo **Forms** (`Administração > Forms`) | Validações cruzadas complexas em tempo real, busca em sistemas externos ou geração dinâmica multi-destino não suportada nativamente. |
+| **Campos extras em Chamados/Ativos** | Plugin oficial **Fields** (`1.25.1+`) | Quando o dado exige tabela relacional própria (1:N), CRUD administrativo independente ou regra de cálculo/integridade complexa. |
+| **Atribuição, SLA, categoria, aprovação simples** | **Administração > Regras** (Regras de negócio de Chamados/Ativos) | Quando a condição depende de cadastros próprios do INCQS, alçadas hierárquicas customizadas, cruzamento com múltiplas tabelas ou bloqueio condicional na gravação (`$item->input = false`). |
+| **Identidade visual / cores / logos** | `glpi_entities.custom_css_code` (Tabler UI) | Somente se houver demanda de painel administrativo de temas/upload de assets por departamento. |
+| **Integrações externas / rotinas agendadas** | Webhooks nativos + High-Level API v3 | Quando exige transformação de payload, fila com retry/idempotência, `CronTask` dedicada ou sincronização bidirecional específica. |
+
+## 2. Padrão de Governança de Cadastros de Regras em Plugins
+
+Todo cadastro de regra de negócio implementado em plugin próprio no INCQS deve seguir:
+
+1. **Multi-Entidade nativo:** tabela `glpi_plugin_<slug>_<entidade>` com colunas `entities_id`, `is_recursive`, `is_active`, `date_creation`, `date_mod`.
+2. **Feature Flag por Entidade:** toda regra deve poder ser ligada/desligada e parametrizada por departamento (`entities_id`) sem necessidade de novo deploy.
+3. **Permissões granulares (`ProfileRight`):** separar direito de leitura (`READ`), cadastro/edição (`UPDATE`/`CREATE`), exclusão (`PURGE`) e administração da regra — validados **sempre no servidor** (`Session::checkRight()`).
+4. **Rastreabilidade:** registrar em `Log` (histórico nativo do GLPI) alterações feitas no cadastro da regra e registrar em log técnico/auditoria quando a regra bloquear ou modificar um item (ID do item, `entities_id`, código da regra, resultado).
+5. **Nomenclatura:**
+   - Slug do plugin: `lowercase` alfanumérico (ex.: `incqsrules`, `incqscadastros`) conforme padrão GLPI (`PLUGIN_KEY_PATTERN = '/^[a-z0-9]+$/i'`).
+   - Namespace PSR-4: `GlpiPlugin\<SlugCapitalizado>\` (ex.: `GlpiPlugin\Incqsrules\`).
+   - Prefixo de tabelas: `glpi_plugin_<slug>_*`.
+
+## 3. Catálogo Vivo de Plugins e Regras Customizadas do INCQS
+
+> Atualizar esta tabela sempre que um novo plugin próprio ou cadastro de regra de negócio for criado ou alterado.
+
+| Plugin (`slug`) | Regra / Cadastro (`rule_code`) | Entidades Alvo | Gatilho / Hook | Tabelas (`glpi_plugin_*`) | Direito (`ProfileRight`) | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| *(nenhum plugin próprio implantado ainda)* | — | — | — | — | — | Pronto para novos cadastros GLPI 12.0.3+ |

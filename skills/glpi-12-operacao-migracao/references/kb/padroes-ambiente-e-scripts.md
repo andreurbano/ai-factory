@@ -30,5 +30,18 @@ Fonte única de convenções técnicas consolidadas nos projetos de automação 
 - **`clear` seguro em shells sem TTY (`TERM=dumb`):** usar sempre `clear 2>/dev/null || true`.
 - **Idempotência por nome/`completename`:** nunca usar IDs fixos; resolver entidades e categorias por `completename` ou `name`. Em `glpi_entities`, verificar existência antes do `INSERT` com `COALESCE(MAX(id) + 1, 1)` para evitar `ERROR 1062`.
 - **Arquivos PHP temporários (`mktemp`) + `sudo -u www-data`:** `mktemp` cria arquivos `0600` (`root:root`). Sempre executar `chmod 644 "$PHP_TMP"` (e `trap 'rm -f "$PHP_TMP"' EXIT`) antes de rodar `sudo -u "$WEB_USER" -E php "$PHP_TMP"`.
-- **Segredos:** jamais versionar senhas em claro (`000-config.sh`, `config-homologacao.sh`, `config-desenvolvimento.sh`). Versionar apenas arquivos `*.example` com placeholders e manter os reais no `.gitignore`.
+- **Segredos:** jamais versionar senhas em claro (`000-config.sh`, `000.02-CredenciaisLocais.sh`, `config-homologacao.sh`, `config-desenvolvimento.sh`). Versionar apenas arquivos `*.example` com placeholders e manter os reais no `.gitignore`.
 - **Validação obrigatória:** rodar `bash -n <script>.sh` e `DRY_RUN=1 bash <script>.sh` antes de concluir.
+
+## Regras Adicionais — GLPI 12.0.3+ (PHP 8.3+)
+
+1. **Roteamento `/public` obrigatório:** no GLPI 12, o servidor web **deve** apontar estritamente para `<GLPI_DIR>/public` e encaminhar todas as requisições não-arquivo para `/public/index.php` (caso contrário o GLPI bloqueia com `index.html` de erro de configuração).
+   - **Apache local (subdiretório `/servicedesk_prd`):** usar arquivo dedicado em `/etc/apache2/conf-available/glpi12-<dir>.conf` com `Alias "/<dir>" "<GLPI_DIR>/public"`, `<Directory "<GLPI_DIR>"> Require all denied`, `<Directory "<GLPI_DIR>/public">` com `RewriteEngine On`, `RewriteBase /<dir>/`, repasse de `HTTP:Authorization` e `RewriteRule ^(.*)$ index.php [QSA,L]` (sem alterar `000-default.conf`).
+   - **VirtualHost dedicado ou Nginx/Docker:** `DocumentRoot`/`root` apontando diretamente para `<GLPI_DIR>/public` com `RewriteBase /` (ou `try_files $uri /index.php$is_args$args`).
+2. **Suspensão automática de plugins pós-`db:update`:** ao atualizar o banco (`bin/console db:update`), o GLPI 12 define `plugins_execution_mode = suspended_by_update`. Antes de rodar `plugin:install`, `plugin:activate` ou migrações dependentes de plugins, executar obrigatoriamente:
+   ```bash
+   sudo -u www-data /usr/bin/php8.3 "$GLPI_DIR/bin/console" plugin:resume_execution --no-interaction
+   ```
+3. **Ordem de plugins na migração 10.0.28 → 12.0.3+:** atualizar/ativar **Fields (`1.25.1+`) primeiro** (preservando `files/_plugins/fields/`) e só depois executar a migração nativa `bin/console migration:formcreator_plugin_to_core` (para preservar perguntas de formulários vinculadas ao Fields).
+4. **Cálculo de tamanho de documentos pós-upgrade:** executar `bin/console migration:compute_documents_size --no-interaction` após o upgrade 10 → 12 quando o `db:update` reportar documentos sem tamanho registrado.
+5. **Zero modificação no core e templates Twig do GLPI 12:** customizações visuais vão em `glpi_entities.custom_css_code` e novas regras de negócio/telas vão em **plugins próprios PSR-4** (`plugins/<slug>/`).

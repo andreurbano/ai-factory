@@ -10,22 +10,28 @@ Repositório central (*Prompt-as-Code*) para versionar, validar e compartilhar *
 ai-factory/
 ├── knowledge-base/                 # Fonte única da verdade (regras, padrões, convenções)
 │   ├── devsecops-incqs-gitea.md
+│   ├── glpi-12-servicedesk-conventions.md
 │   ├── glpi-ajudaharpya-conventions.md
+│   ├── glpi-regras-negocio-catalogo.md
 │   ├── glpi-servicedesk-conventions.md
 │   ├── padroes-ambiente-e-scripts.md
 │   └── sysaid-fluxo-atendimento.md
 ├── prompts/                        # Slash Commands (/<nome>) prontos para uso no chat
 │   ├── atualizar-sysaid.md         # /atualizar-sysaid
+│   ├── auditar-plugin-glpi.md      # /auditar-plugin-glpi
 │   ├── ciclo-sysaid.md             # /ciclo-sysaid
 │   ├── code-review.md              # /code-review
 │   ├── gerar-commit.md             # /gerar-commit
 │   ├── lancar-tarefas.md           # /lancar-tarefas
+│   ├── nova-regra-plugin-glpi.md   # /nova-regra-plugin-glpi
+│   ├── novo-plugin-glpi.md         # /novo-plugin-glpi
 │   └── novo-script-glpi.md         # /novo-script-glpi
 ├── skills/                         # Skills especializadas (acionadas automaticamente)
 │   ├── _template/                  # Molde oficial para novas skills
 │   ├── fabrica-ia/                 # Meta-Skill arquiteta desta fábrica
-│   ├── glpi-10-018/                # Skill GLPI 10+ (ServiceDesk + Ajuda Harpya)
-│   ├── glpi-12-migracao-plugins/   # Skill migração GLPI 10→12, Forms/Fields e plugins
+│   ├── glpi-10-018/                # Skill legado GLPI 10.0.18 (Ajuda Harpya) e 10.0.28 (ServiceDesk)
+│   ├── glpi-12-operacao-migracao/  # Skill administração, manutenção e migração GLPI 10.0.28 -> 12.0.3+
+│   ├── glpi-plugin-regras-negocio/ # Skill desenvolvimento de plugins PHP 8.3+ e cadastros de regras GLPI 12+
 │   └── monitor-tarefas-sysaid/     # Skill automação Git → MonitorDeTarefas → Teams/SYSAID
 ├── .github/workflows/              # Validação CI para GitHub Actions
 ├── .gitea/workflows/               # Validação CI para Gitea Actions (INCQS)
@@ -65,16 +71,20 @@ cd ~/ai-factory
 ### A. Prompts rápidos (Slash Commands)
 No chat do Antigravity, digite `/` para ver e acionar os comandos instalados:
 - `/atualizar-sysaid` — Sincroniza chamados do SYSAID com `MonitorDeTarefas` (troca `999xxx` pelos IDs oficiais e preenche datas/status), lança Atividades no SYSAID e redige/preenche a aba Solução.
+- `/auditar-plugin-glpi` — Auditoria técnica e de segurança especializada em plugins GLPI 12.0.3+ (PHP 8.3+, anti-IDOR, anti-SQLi, `ProfileRight`, migrations e portabilidade `/public`).
 - `/ciclo-sysaid` — Ciclo autônomo completo pós-commit: lança em `MonitorDeTarefas`, posta no Teams, aguarda via timer (`schedule`) a abertura no SYSAID, sincroniza IDs/datas, lança Atividades e preenche a Solução.
 - `/code-review` — Revisão técnica rigorosa (segurança, idempotência, performance, clean code).
 - `/gerar-commit` — Inspeciona `git status`/`git diff`, checa vazamento de segredos e gera commit padronizado em PT-BR.
 - `/lancar-tarefas` — Lança Tarefas e Atividades em `MonitorDeTarefas` a partir dos commits Git e monta o rascunho da postagem no Microsoft Teams.
-- `/novo-script-glpi` — Cria um novo script numerado e idempotente para GLPI seguindo as Regras de Ouro do INCQS.
+- `/nova-regra-plugin-glpi` — Modela e implementa um novo cadastro CRUD de regra de negócio customizada (`CommonDBTM` + `Migration` + Twig + Hook/Serviço) em um plugin GLPI 12.0.3+.
+- `/novo-plugin-glpi` — Gera o scaffold completo de um novo plugin PHP 8.3+ (PSR-4, `ProfileRight`, configuração por Entidade, Twig) para GLPI 12.0.3+.
+- `/novo-script-glpi` — Cria um novo script numerado e idempotente para GLPI `10.0.28` ou `12.0.3+` seguindo as Regras de Ouro do INCQS.
 
 ### B. Skills automáticas
 As skills ativas são carregadas automaticamente conforme o contexto da conversa:
-- **`glpi-10-018`** — Scripts, entidades, categorias, Formcreator, Plugin Fields, CSS customizado, LDAP e publicação DevSecOps do GLPI 10+.
-- **`glpi-12-migracao-plugins`** — Migração GLPI 10.0.18 → 12.0.3, transição Formcreator → Forms nativo, Fields, CSS por Entidade e plugins PHP.
+- **`glpi-10-018`** — Legado GLPI `10.0.18` (`ajuda_harpya`) e `10.0.28` (`glpi_servicedesk_100005to100028`): scripts, entidades, Formcreator 2.x, Fields, CSS customizado, LDAP e publicação `090`/`091`.
+- **`glpi-12-operacao-migracao`** — Administração, manutenção, infraestrutura e migração GLPI `10.0.28 → 12.0.3+` (`glpi_servicedesk_100028to120003`): PHP 8.3+, Apache/Nginx `/public`, Forms nativo, Fields 1.25+, CSS por Entidade e DevSecOps INCQS.
+- **`glpi-plugin-regras-negocio`** — Desenvolvimento, manutenção e auditoria de plugins PHP 8.3+ próprios para GLPI `12.0.3+` com cadastros CRUD (`CommonDBTM`) e motor de regras de negócio customizadas por Entidade.
 - **`monitor-tarefas-sysaid`** — Automação ponta a ponta de commits Git → planilha `MonitorDeTarefas` (Google Sheets) → postagem no Microsoft Teams e fechamento pós-SYSAID.
 - **`fabrica-ia`** — Meta-Skill que ajuda você a criar, refatorar ou organizar novas skills, prompts e documentos da Base de Conhecimento dentro deste repositório.
 

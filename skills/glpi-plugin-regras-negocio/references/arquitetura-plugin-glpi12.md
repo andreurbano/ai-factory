@@ -1,0 +1,167 @@
+# Arquitetura Moderna de Plugins no GLPI 12.0.3+ (PHP 8.3+)
+
+> **Verificação obrigatória:** antes de criar classes/rotas, conferir no código instalado (`/var/www/html/servicedesk_prd/src/Plugin.php` e `src/Glpi/Plugin/Hooks.php`) as assinaturas exatas da versão em uso.
+
+---
+
+## 1. Estrutura de Diretórios Padrão
+
+```text
+plugins/<slug>/                     # slug apenas [a-z0-9]+ (ex.: incqsrules)
+├── setup.php                       # constantes, plugin_version_<slug>(), plugin_init_<slug>()
+├── hook.php                        # plugin_<slug>_install(), plugin_<slug>_uninstall()
+├── composer.json                   # dependências próprias (Guzzle/CSV se necessário) + PSR-4
+├── src/                            # autoload automático: GlpiPlugin\<SlugCapitalizado>\
+│   ├── Profile.php                 # aba de permissões no cadastro de Perfis (ProfileRight)
+│   ├── Config.php                  # configurações gerais / feature flags por Entidade
+│   ├── RuleDefinition.php          # exemplo de cadastro CRUD (CommonDBTM)
+│   ├── Service/
+│   │   └── RuleEngineService.php   # lógica de negócio testável e desacoplada de hooks
+│   └── Hook/
+│       └── TicketHooks.php         # adaptador fino entre $PLUGIN_HOOKS e RuleEngineService
+├── front/                          # endpoints de páginas CRUD (listagem e formulário)
+│   ├── ruledefinition.php
+│   └── ruledefinition.form.php
+├── ajax/                           # endpoints JSON (Session::checkLoginUser() + checkRight())
+├── templates/                      # Twig acessado via '@<slug>/arquivo.html.twig'
+│   └── ruledefinition.form.html.twig
+├── public/                         # assets públicos (css/, js/, img/) servidos sob /public
+├── locales/                        # traduções gettext (.pot / .po / .mo)
+├── tests/                          # testes unitários/funcionais
+└── README.md                       # documentação técnica, tabelas, direitos e rollback
+```
+
+> **Autoload nativo do GLPI 12:** em `src/Plugin.php` (`registerPluginAutoloader`), o GLPI registra automaticamente `GlpiPlugin\<UcfirstSlug>\` apontando para `plugins/<slug>/src/`. Evite misturar classes soltas em `inc/` em plugins novos.
+
+---
+
+## 2. `setup.php` (PHP 8.3+ / Strict Types)
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Glpi\Plugin\Hooks;
+use GlpiPlugin\Incqsrules\Hook\TicketHooks;
+use GlpiPlugin\Incqsrules\Profile;
+use GlpiPlugin\Incqsrules\RuleDefinition;
+
+define('PLUGIN_INCQSRULES_VERSION', '1.0.0');
+define('PLUGIN_INCQSRULES_MIN_GLPI', '12.0.0');
+define('PLUGIN_INCQSRULES_MAX_GLPI', '12.0.99');
+
+function plugin_init_incqsrules(): void
+{
+    global $PLUGIN_HOOKS;
+
+    $PLUGIN_HOOKS[Hooks::CSRF_COMPLIANT]['incqsrules'] = true;
+
+    if (!Plugin::isPluginActive('incqsrules')) {
+        return;
+    }
+
+    // Hooks de negócio executam mesmo em CLI/API (validar permissões dentro do serviço)
+    $PLUGIN_HOOKS[Hooks::PRE_ITEM_ADD]['incqsrules'] = [
+        Ticket::class => [TicketHooks::class, 'preItemAdd'],
+    ];
+    $PLUGIN_HOOKS[Hooks::PRE_ITEM_UPDATE]['incqsrules'] = [
+        Ticket::class => [TicketHooks::class, 'preItemUpdate'],
+    ];
+
+    // Abas e menus apenas com sessão autenticada
+    if (Session::getLoginUserID()) {
+        Plugin::registerClass(Profile::class, ['addtabon' => [\Profile::class]]);
+
+        if (Session::haveRight(RuleDefinition::$rightname, READ)) {
+            $PLUGIN_HOOKS[Hooks::MENU_TOADD]['incqsrules'] = [
+                'config' => RuleDefinition::class,
+            ];
+        }
+    }
+}
+
+function plugin_version_incqsrules(): array
+{
+    return [
+        'name'         => 'INCQS Regras de Negócio',
+        'version'      => PLUGIN_INCQSRULES_VERSION,
+        'author'       => 'SGTI / INCQS Fiocruz',
+        'license'      => 'GPLv3+',
+        'requirements' => [
+            'glpi' => [
+                'min' => PLUGIN_INCQSRULES_MIN_GLPI,
+                'max' => PLUGIN_INCQSRULES_MAX_GLPI,
+            ],
+            'php' => [
+                'min' => '8.3',
+            ],
+        ],
+    ];
+}
+
+function plugin_incqsrules_check_prerequisites(): bool
+{
+    return version_compare(PHP_VERSION, '8.3.0', '>=');
+}
+
+function plugin_incqsrules_check_config(bool $verbose = false): bool
+{
+    return true;
+}
+```
+
+---
+
+## 3. `hook.php` com `Migration` Idempotente
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use GlpiPlugin\Incqsrules\Profile;
+use GlpiPlugin\Incqsrules\RuleDefinition;
+
+function plugin_incqsrules_install(): bool
+{
+    $migration = new Migration(PLUGIN_INCQSRULES_VERSION);
+
+    RuleDefinition::install($migration);
+    Profile::install($migration);
+
+    $migration->executeMigration();
+
+    return true;
+}
+
+function plugin_incqsrules_uninstall(): bool
+{
+    $migration = new Migration(PLUGIN_INCQSRULES_VERSION);
+
+    RuleDefinition::uninstall($migration);
+    Profile::uninstall($migration);
+
+    $migration->executeMigration();
+
+    return true;
+}
+```
+
+### Regras para Migrations em Plugins
+- Verificar sempre `$DB->tableExists($table)` e `$DB->fieldExists($table, $field)` antes de criar/alterar.
+- Usar engine `InnoDB`, `utf8mb4` e colunas unsigned `int unsigned` consistentes com o schema do GLPI 12 (`$default_charset = DBConnection::getDefaultCharset()`, `$default_collation = DBConnection::getDefaultCollation()`, `$default_key_sign = DBConnection::getDefaultPrimaryKeySignOption()`).
+- Registrar chaves estrangeiras/índices para `entities_id`, `is_recursive`, `is_active` e códigos únicos (`rule_code`).
+- Nunca executar `DROP TABLE` sem que esteja explicitamente dentro de `uninstall()` e documentado no `README.md` do plugin.
+
+---
+
+## 4. Cuidados de Portabilidade (Local Apache vs Docker Nginx)
+- **Assets:** colocar CSS/JS/imagens do plugin em `plugins/<slug>/public/`; referenciar via hooks (`Hooks::ADD_CSS` / `Hooks::ADD_JAVASCRIPT`) ou `Plugin::getWebDir('<slug>')` (confirmar helper disponível na 12.0.3 antes de usar — jamais hardcodear `/servicedesk_prd/plugins/...`).
+- **Dependências:** `Guzzle` e `league/csv` foram removidos do core no GLPI 12; se necessários, declarar no `composer.json` do plugin e incluir `vendor/autoload.php` com cuidado para não colidir com o autoloader do core.
+- **CLI de gerenciamento no GLPI 12:**
+  ```bash
+  sudo -u www-data /usr/bin/php8.3 /var/www/html/servicedesk_prd/bin/console plugin:resume_execution --no-interaction
+  sudo -u www-data /usr/bin/php8.3 /var/www/html/servicedesk_prd/bin/console plugin:install <slug> --force --no-interaction
+  sudo -u www-data /usr/bin/php8.3 /var/www/html/servicedesk_prd/bin/console plugin:activate <slug> --no-interaction
+  ```

@@ -1,0 +1,35 @@
+---
+description: Gera a estrutura completa (scaffold) de um novo plugin PHP 8.3+ para GLPI 12.0.3+ com PSR-4, ProfileRight, configuração por Entidade e Twig.
+---
+
+# Objetivo
+Criar do zero um **novo plugin próprio para GLPI 12.0.3+** seguindo rigorosamente a skill `glpi-plugin-regras-negocio` e os padrões do ambiente INCQS (Apache `/public` local + container Nginx/Docker `dv-servicedesk` + Gitea).
+
+# Passos Obrigatórios
+1. **Validar Nativo vs Plugin:** antes de gerar arquivos, confirmar com base em `glpi-regras-negocio-catalogo.md` se a necessidade não é resolvida nativamente (Administração > Regras, Forms nativo, Fields ou CSS por Entidade).
+2. **Coletar/confirmar parâmetros essenciais** (pergunte se o usuário não informou):
+   - **Slug do plugin:** apenas letras minúsculas e números (`^[a-z0-9]+$`, ex.: `incqsrules`).
+   - **Nome legível e objetivo de negócio.**
+   - **Diretório destino:** padrão `/var/www/html/servicedesk_prd/plugins/<slug>` ou diretório no workspace atual.
+   - **Entidades alvo** e **direitos iniciais** (`ProfileRight`).
+3. **Conferir assinaturas no GLPI 12 instalado** (`/var/www/html/servicedesk_prd/src/`) para `CommonDBTM`, `CommonGLPI`, `ProfileRight`, `Migration` e `Glpi\Plugin\Hooks`.
+4. **Gerar o scaffold limpo (PHP 8.3+ com `declare(strict_types=1);`):**
+   - `setup.php` (versão `1.0.0`, requisitos GLPI `12.0.0`–`12.0.99` e PHP `8.3+`, `Hooks::CSRF_COMPLIANT`, registro condicional de hooks/menus).
+   - `hook.php` (`install` / `uninstall` idempotentes usando `Migration`).
+   - `composer.json` (PSR-4 `GlpiPlugin\<SlugCapitalizado>\` → `src/`).
+   - `src/Profile.php` (aba de permissões no cadastro de Perfis + `ProfileRight`).
+   - `src/Config.php` (configuração/feature flags por Entidade `entities_id` + `is_recursive`).
+   - `templates/` (base Twig com autoescape), `public/` (assets), `.gitignore` e `README.md` (arquitetura, tabelas, permissões, instalação CLI e rollback).
+5. **Validar imediatamente:**
+   - Rodar `/usr/bin/php8.3 -l` em todos os arquivos `.php` gerados.
+   - Entregar os comandos exatos de permissões (`www-data`), `plugin:resume_execution`, `plugin:install`, `plugin:activate` e `cache:clear`.
+   - Lembrar de registrar o plugin em `~/ai-factory/knowledge-base/glpi-regras-negocio-catalogo.md`.
+
+# Regras
+- Responda sempre em **português do Brasil**; identificadores de código (classes, métodos, tabelas, colunas) em **inglês**.
+- Nunca alterar arquivos core do GLPI; nunca hardcodear `/servicedesk_prd/` em URLs nem gravar credenciais.
+
+# Formato de Saída
+- Árvore de arquivos criados com links clicáveis.
+- Resultado da checagem de sintaxe PHP 8.3 (`php -l`).
+- Comandos exatos para instalar/ativar no ambiente local e próximos passos (ex.: rodar `/nova-regra-plugin-glpi` para adicionar o primeiro cadastro de regra).
