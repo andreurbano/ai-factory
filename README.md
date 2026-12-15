@@ -10,6 +10,7 @@ Repositório central (*Prompt-as-Code*) para versionar, validar e compartilhar *
 ai-factory/
 ├── assets/
 │   └── glpi-icons/                 # Banco de ícones SVG (100×100) organizados por tema/entidade INCQS
+│       ├── atendimento-formularios/
 │       ├── gestao-projetos/
 │       ├── institucional-pessoas/
 │       ├── laboratorio-saude/

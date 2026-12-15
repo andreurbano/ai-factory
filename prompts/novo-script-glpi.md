@@ -7,7 +7,7 @@ Criar um novo script `.sh` de operação, migração ou customização do GLPI s
 
 # Passos Obrigatórios
 1. Identifique o projeto alvo no workspace atual e carregue a Base de Conhecimento correspondente:
-   - **GLPI 12.0.3+ (`glpi_servicedesk_100028to120003` ou projetos 12+):** `glpi-12-servicedesk-conventions.md`, `padroes-ambiente-e-scripts.md` e `devsecops-incqs-gitea.md`.
+   - **GLPI 12.0.3+ (`glpi_servicedesk_100028to120003` ou projetos 12+):** `glpi-12-servicedesk-conventions.md`, `glpi-banco-icones-imagens.md`, `padroes-ambiente-e-scripts.md` e `devsecops-incqs-gitea.md`.
    - **GLPI 10.0.18 / 10.0.28 (`glpi_servicedesk_100005to100028` ou `ajuda_harpya`):** `glpi-servicedesk-conventions.md`, `glpi-ajudaharpya-conventions.md`, `padroes-ambiente-e-scripts.md` e `devsecops-incqs-gitea.md`.
 2. Inspecione scripts vizinhos no workspace para seguir exatamente o mesmo padrão de numeração, biblioteca comum (`000.01`/`000.03` ou `000-config.sh`) e logs.
 3. Escreva o script cumprindo rigorosamente as **Regras de Ouro**:

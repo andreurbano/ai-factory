@@ -12,8 +12,18 @@ Todos os ícones abaixo estão versionados em `~/ai-factory/assets/glpi-icons/<t
 | Arquivo | Uso / Entidade | Conceito Visual | Paleta (Fundo / Borda / Primária / Traço) |
 | :--- | :--- | :--- | :--- |
 | `laboratorio-saude/incqs-cra.svg` | **CRA** (Central de Recolhimento de Amostras) | Rack de tubos de ensaio + check de recebimento | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
+| `laboratorio-saude/incqs-cra-exame-amostra.svg` | **CRA — Exame e Amostra** | Frasco Erlenmeyer + tubo de amostra (triagem/exame) | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
 | `laboratorio-saude/incqs-cibio.svg` | **CiBio** (Comissão Interna de Biossegurança) | Escudo de proteção + símbolo de biossegurança | `#ebf4f5` / `#cde6e8` / `#00858c` / `#182e53` |
 | `laboratorio-saude/incqs-labmet.svg` | **LABMET** (Laboratório de Metrologia) | Balança de precisão / calibração com escala | `#f7ecec` / `#eed3d5` / `#cc3121` / `#742c38` |
+
+### Tema: `atendimento-formularios`
+| Arquivo | Uso / Entidade | Conceito Visual | Paleta (Fundo / Borda / Primária / Traço) |
+| :--- | :--- | :--- | :--- |
+| `atendimento-formularios/incqs-cra-ajuda.svg` | **CRA — Ajuda** (Busca/Entrega, Dúvida, Erro, Rastreio) | Interrogação de ajuda + lupa de rastreio | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
+| `atendimento-formularios/incqs-cra-compromisso.svg` | **CRA — Compromisso** (Capacitação, Reunião, Visitação) | Calendário + relógio de agendamento | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
+| `atendimento-formularios/incqs-cra-demanda.svg` | **CRA — Demanda** (Aviso, Projeto, Relatório, Inclusões) | Documento de solicitação + badge `+` | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
+| `atendimento-formularios/incqs-cra-fluxo.svg` | **CRA — Fluxo** (Fluxo Lab, Permissão, IP, GALxGAL) | Fluxograma de nós conectados com setas | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
+| `atendimento-formularios/incqs-cra-produtos.svg` | **CRA — Produtos** (Chefia, Gerências, Núcleos Técnicos) | Cubo/pacote de produto + selo de aprovação | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
 
 ### Tema: `gestao-projetos`
 | Arquivo | Uso / Entidade | Conceito Visual | Paleta (Fundo / Borda / Primária / Traço) |
@@ -25,6 +35,7 @@ Todos os ícones abaixo estão versionados em `~/ai-factory/assets/glpi-icons/<t
 | :--- | :--- | :--- | :--- |
 | `institucional-pessoas/incqs-incqs.svg` | **INCQS** (Categoria Raiz Institucional) | Fachada institucional / prédio de qualidade | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
 | `institucional-pessoas/incqs-sgt.svg` | **SGT** (Serviço de Gestão do Trabalho) | Equipe / gestão de pessoas + crachá | `#efeaf6` / `#ddd4ee` / `#7a62a8` / `#3d2a63` |
+| `institucional-pessoas/incqs-cra-usuario-unidade.svg` | **CRA — Usuário e Unidade** (Criação/Inativação/Reset) | Cartão de usuário/unidade + chave de senha | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
 
 ### Tema: `tecnologia-informacao`
 | Arquivo | Uso / Entidade | Conceito Visual | Paleta (Fundo / Borda / Primária / Traço) |

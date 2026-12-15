@@ -33,7 +33,9 @@
 3. **Posição do `text_login` na tela de login (`Harpya-login-sus35-posicao`):**
    - Em `templates/pages/login.html.twig` do GLPI 12, `.rich_text_container` vem **antes** de `.row.justify-content-center` dentro do `<form>`.
    - Para posicionar o logo FIOCRUZ + SUS 35 anos no rodapé do card sem editar Twig, aplicar `display: flex; flex-direction: column` em `.page-anonymous form[action*="login.php"]` com `order: 1` em `.row.justify-content-center` e `order: 2` em `.rich_text_container`.
-4. **Seletores do Formcreator obsoletos:** regras antigas para `#plugin_formcreator_*` e `.plugin_formcreator_formTile` não atuam no módulo nativo **Forms**; validar os novos seletores no DevTools (ou via `chrome-devtools` MCP).
+4. **Cards do Catálogo de Serviços (`Harpya-glpi12-cards-hover`):**
+   - No módulo nativo **Forms** do GLPI 12, os cards de Entidades/Categorias e Formulários usam `[data-glpi-service-catalog-items] div.card` e `div.card:has(.service-catalog-description)` (substituindo `.plugin_formcreator_formTile` da v10).
+   - Aplicar fundo pastel suave em repouso e destaque em `:hover` / `:focus-within` usando `color-mix(in srgb, var(--tblr-primary) 24%, var(--tblr-body-bg))` + borda `var(--tblr-primary)`, garantindo adaptação automática à paleta de cada Entidade.
 5. **Portabilidade de URLs entre Apache local e Nginx Docker:**
    - Localmente o ServiceDesk 12 roda em `/servicedesk120003/`; no container `dv-servicedesk` roda na raiz `/`.
    - Ao publicar no ambiente containerizado (`091`), reescrever `/servicedesk120003/pics/` → `/pics/` no `custom_css_code` e `text_login`.

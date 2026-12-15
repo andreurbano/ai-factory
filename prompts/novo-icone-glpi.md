@@ -7,9 +7,10 @@ Reutilizar ou criar novos **ícones SVG vetoriais (`100×100`)** coerentes com a
 
 # Passos Obrigatórios
 1. **Consultar o banco de ícones existente:** leia `glpi-banco-icones-imagens.md` (em `references/kb/` ou `~/ai-factory/knowledge-base/`) e verifique se algum tema já possui um ícone reutilizável em `~/ai-factory/assets/glpi-icons/<tema>/`:
-   - `laboratorio-saude/` (`CRA`, `CiBio`, `LABMET`)
+   - `atendimento-formularios/` (`Ajuda`, `Compromisso`, `Demanda`, `Fluxo`, `Produtos`)
+   - `laboratorio-saude/` (`CRA`, `Exame e Amostra`, `CiBio`, `LABMET`)
    - `gestao-projetos/` (`ATPI`)
-   - `institucional-pessoas/` (`INCQS`, `SGT`)
+   - `institucional-pessoas/` (`INCQS`, `SGT`, `Usuário e Unidade`)
    - `tecnologia-informacao/` (`SGTI`, `Desenvolvimento`, `Suporte`, `Infraestrutura`)
    - `manutencao-operacoes/` (`Manutenção`, `Monitoramento`)
 2. **Confirmar parâmetros do novo ícone** (pergunte se o usuário não informou):
