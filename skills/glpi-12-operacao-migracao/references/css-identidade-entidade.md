@@ -24,13 +24,20 @@
 
 ---
 
-## 2. Cuidados Específicos do GLPI 12.0.3+
+## 2. Cuidados Específicos do GLPI 12.0.3+ (Validados em Produção Local)
 
-1. **Seletores do Formcreator obsoletos:** regras antigas para `#plugin_formcreator_*` e `.plugin_formcreator_formTile` não atuam no módulo nativo **Forms**; validar os novos seletores no DevTools (ou via `chrome-devtools` MCP) antes de atualizar o CSS.
-2. **Portabilidade de URLs entre Apache local e Nginx Docker:**
-   - Localmente o ServiceDesk roda em `/servicedesk_prd/`; no container `dv-servicedesk` roda na raiz `/`.
-   - Ao gerar scripts de CSS, parametrizar `${GLPI_ROOT_DOC}` e lembrar que o script `091` reescreve `/servicedesk_prd/pics/` → `/pics/` ao publicar no ambiente containerizado.
-3. **Sanitização (`strip_tags`):** evitar caracteres `<` e `>` soltos no `custom_css_code` (inclusive em seletores `>` que possam ser interpretados incorretamente se mal escapados).
-4. **Invalidação obrigatória de cache:** após atualizar `custom_css_code` no banco, executar `sudo -u www-data /usr/bin/php8.3 "$GLPI_DIR/bin/console" cache:clear` e validar com `Ctrl+F5` ou `curl`.
-5. **Segurança:** CSS **nunca** é controle de acesso. Jamais usar `display: none` como barreira de segurança — restringir sempre via Perfil (`ProfileRight`) ou backend PHP.
-6. **Matriz de teste visual:** tela de login, barra superior, sidebar expandida e recolhida, listas, chamado, módulo nativo **Forms**, abas do **Fields**, modais, modo escuro e troca dinâmica de Entidade na mesma sessão.
+1. **`pics/` mudou para `public/pics/`:** logos, imagens customizadas e `favicon.ico` devem residir em `<GLPI_DIR>/public/pics/`. Normalizar URLs relativas (`url("pics/...` e `src="pics/...` em `glpi_configs.text_login`) para caminhos absolutos `/<slug>/pics/` para não quebrarem em rotas aninhadas (`/front/login.php`).
+2. **Contraste da fonte no menu principal e Entidade (`Harpya-glpi12-menu-contraste`):**
+   - No GLPI 12, `.sidebar`, `.topbar` e `.horizontal-layout .text-muted-menu` usam `--glpi-mainmenu-fg` / `--glpi-mainmenu-fg-muted` (branco por padrão), definidos em `:root[data-glpi-theme]` (especificidade maior que `:root`).
+   - Sempre sobrescrever em `:root, :root[data-glpi-theme], html, body` e aplicar `var(--tblr-body-color)` diretamente nos links/ícones de `.sidebar #navbar-menu`, `.topbar #navbar-menu`, dropdowns (inclusive `body.navbar-collapsed`) e em `.horizontal-layout .text-muted-menu` / `[data-testid="current-entity"]`.
+3. **Posição do `text_login` na tela de login (`Harpya-login-sus35-posicao`):**
+   - Em `templates/pages/login.html.twig` do GLPI 12, `.rich_text_container` vem **antes** de `.row.justify-content-center` dentro do `<form>`.
+   - Para posicionar o logo FIOCRUZ + SUS 35 anos no rodapé do card sem editar Twig, aplicar `display: flex; flex-direction: column` em `.page-anonymous form[action*="login.php"]` com `order: 1` em `.row.justify-content-center` e `order: 2` em `.rich_text_container`.
+4. **Seletores do Formcreator obsoletos:** regras antigas para `#plugin_formcreator_*` e `.plugin_formcreator_formTile` não atuam no módulo nativo **Forms**; validar os novos seletores no DevTools (ou via `chrome-devtools` MCP).
+5. **Portabilidade de URLs entre Apache local e Nginx Docker:**
+   - Localmente o ServiceDesk 12 roda em `/servicedesk120003/`; no container `dv-servicedesk` roda na raiz `/`.
+   - Ao publicar no ambiente containerizado (`091`), reescrever `/servicedesk120003/pics/` → `/pics/` no `custom_css_code` e `text_login`.
+6. **Sanitização (`strip_tags`):** nunca usar `<` ou `>` (inclusive combinador filho `>`) no `custom_css_code` — usar seletores descendentes com espaço.
+7. **Invalidação obrigatória de cache:** após atualizar `custom_css_code` no banco, executar `sudo -u www-data /usr/bin/php8.3 "$GLPI_DIR/bin/console" cache:clear` + `rm -rf "$GLPI_DIR/files/_cache/core"` e validar com `Ctrl+F5`.
+8. **Segurança:** CSS **nunca** é controle de acesso. Jamais usar `display: none` como barreira de segurança — restringir sempre via Perfil (`ProfileRight`) ou backend PHP.
+9. **Matriz de teste visual:** tela de login, barra superior (vertical e horizontal/Helpdesk), sidebar expandida e recolhida, Catálogo de Serviços, listas, chamado, módulo nativo **Forms**, abas do **Fields**, modais, modo escuro e troca dinâmica de Entidade na mesma sessão.

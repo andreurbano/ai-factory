@@ -8,10 +8,18 @@ Repositório central (*Prompt-as-Code*) para versionar, validar e compartilhar *
 
 ```text
 ai-factory/
+├── assets/
+│   └── glpi-icons/                 # Banco de ícones SVG (100×100) organizados por tema/entidade INCQS
+│       ├── gestao-projetos/
+│       ├── institucional-pessoas/
+│       ├── laboratorio-saude/
+│       ├── manutencao-operacoes/
+│       └── tecnologia-informacao/
 ├── knowledge-base/                 # Fonte única da verdade (regras, padrões, convenções)
 │   ├── devsecops-incqs-gitea.md
 │   ├── glpi-12-servicedesk-conventions.md
 │   ├── glpi-ajudaharpya-conventions.md
+│   ├── glpi-banco-icones-imagens.md
 │   ├── glpi-regras-negocio-catalogo.md
 │   ├── glpi-servicedesk-conventions.md
 │   ├── padroes-ambiente-e-scripts.md
@@ -24,6 +32,7 @@ ai-factory/
 │   ├── gerar-commit.md             # /gerar-commit
 │   ├── lancar-tarefas.md           # /lancar-tarefas
 │   ├── nova-regra-plugin-glpi.md   # /nova-regra-plugin-glpi
+│   ├── novo-icone-glpi.md          # /novo-icone-glpi
 │   ├── novo-plugin-glpi.md         # /novo-plugin-glpi
 │   └── novo-script-glpi.md         # /novo-script-glpi
 ├── skills/                         # Skills especializadas (acionadas automaticamente)
@@ -77,6 +86,7 @@ No chat do Antigravity, digite `/` para ver e acionar os comandos instalados:
 - `/gerar-commit` — Inspeciona `git status`/`git diff`, checa vazamento de segredos e gera commit padronizado em PT-BR.
 - `/lancar-tarefas` — Lança Tarefas e Atividades em `MonitorDeTarefas` a partir dos commits Git e monta o rascunho da postagem no Microsoft Teams.
 - `/nova-regra-plugin-glpi` — Modela e implementa um novo cadastro CRUD de regra de negócio customizada (`CommonDBTM` + `Migration` + Twig + Hook/Serviço) em um plugin GLPI 12.0.3+.
+- `/novo-icone-glpi` — Gera ou reutiliza ícones SVG padronizados por tema e paleta INCQS (`assets/glpi-icons/`) e os aplica nativamente no Catálogo de Serviços do GLPI 12.
 - `/novo-plugin-glpi` — Gera o scaffold completo de um novo plugin PHP 8.3+ (PSR-4, `ProfileRight`, configuração por Entidade, Twig) para GLPI 12.0.3+.
 - `/novo-script-glpi` — Cria um novo script numerado e idempotente para GLPI `10.0.28` ou `12.0.3+` seguindo as Regras de Ouro do INCQS.
 

@@ -33,4 +33,4 @@ Todo cadastro de regra de negócio implementado em plugin próprio no INCQS deve
 
 | Plugin (`slug`) | Regra / Cadastro (`rule_code`) | Entidades Alvo | Gatilho / Hook | Tabelas (`glpi_plugin_*`) | Direito (`ProfileRight`) | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| *(nenhum plugin próprio implantado ainda)* | — | — | — | — | — | Pronto para novos cadastros GLPI 12.0.3+ |
+| `incqsui` (`1.0.0`) | `UI_USER_HEADER_NAME` — Substitui texto da Entidade pelo nome do usuário logado no cabeçalho superior direito, preservando a Entidade ativa no tooltip (`title`) | Todas (`FIOCRUZ`, `INCQS`, `CRA`, `LABMET`, `CiBio`, `SGT`, `SGTI`, `ATPI`) | `Hooks::ADD_JAVASCRIPT` (`public/js/user-header.js`, sessões autenticadas) | *(nenhuma tabela própria)* | Sessão autenticada (`Session::getLoginUserID()`) | Ativo em `servicedesk120003` (`006.03`) |

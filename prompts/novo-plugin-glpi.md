@@ -14,7 +14,7 @@ Criar do zero um **novo plugin próprio para GLPI 12.0.3+** seguindo rigorosamen
    - **Entidades alvo** e **direitos iniciais** (`ProfileRight`).
 3. **Conferir assinaturas no GLPI 12 instalado** (`/var/www/html/servicedesk_prd/src/`) para `CommonDBTM`, `CommonGLPI`, `ProfileRight`, `Migration` e `Glpi\Plugin\Hooks`.
 4. **Gerar o scaffold limpo (PHP 8.3+ com `declare(strict_types=1);`):**
-   - `setup.php` (versão `1.0.0`, requisitos GLPI `12.0.0`–`12.0.99` e PHP `8.3+`, `Hooks::CSRF_COMPLIANT`, registro condicional de hooks/menus).
+   - `setup.php` (versão `1.0.0`, requisitos GLPI `12.0.0`–`12.0.99` e PHP `8.3+`, `$PLUGIN_HOOKS['csrf_compliant']['<slug>'] = true;` — nunca usar `Hooks::CSRF_COMPLIANT`, removida na 12.0.3 — e registro condicional de hooks/menus; assets em `public/js/` registrados como `'js/...'` sem o prefixo `public/`).
    - `hook.php` (`install` / `uninstall` idempotentes usando `Migration`).
    - `composer.json` (PSR-4 `GlpiPlugin\<SlugCapitalizado>\` → `src/`).
    - `src/Profile.php` (aba de permissões no cadastro de Perfis + `ProfileRight`).

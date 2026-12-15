@@ -26,6 +26,9 @@
    3. Controle de acesso (Perfis/Grupos/Usuários)?
    4. Condições de exibição?
    5. Cache (`bin/console cache:clear`) e logs (`php-errors.log` / `sql-errors.log`) — nunca mascarar erro de permissão com CSS ou SQL manual.
+6. **Descrições e Ícones Nativos no Catálogo de Serviços (`glpi_forms_categories` e `glpi_forms_forms`):**
+   - **Descrição abaixo do título do card:** o template nativo `service_catalog_item.html.twig` renderiza `glpi_forms_categories.description` (e `glpi_forms_forms.description`). Após migrar do Formcreator, preencher `glpi_forms_categories.description` a partir de `glpi_entities.comment` (com fallback para `glpi_plugin_formcreator_categories.comment`).
+   - **Ícones SVG customizados (`Glpi\UI\IllustrationManager`):** colocar arquivos SVG `100×100` em `files/_pictures/illustrations/<arquivo>.svg` (`www-data:www-data`, `644`) e gravar `custom:<arquivo>.svg` na coluna `illustration`. Consultar o banco de ícones por temas em [glpi-banco-icones-imagens.md](./kb/glpi-banco-icones-imagens.md) ou usar `/novo-icone-glpi` para criar novos ícones padronizados.
 
 ---
 

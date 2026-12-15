@@ -13,9 +13,9 @@ Realizar uma auditoria rigorosa em um plugin próprio de **GLPI 12.0.3+** (compl
    - **Autenticação e Autorização (Server-Side):** toda página `front/`, ação POST e endpoint `ajax/` chama `Session::checkLoginUser()` e `Session::checkRight()` / `$item->check()`.
    - **Isolamento Multi-Entidade (Anti-IDOR):** consultas e mutações respeitam `entities_id`, `is_recursive` (`getEntitiesRestrictCriteria`) e `Session::haveAccessToEntity()`.
    - **Banco de Dados e Anti-SQLi:** zero SQL concatenado (uso exclusivo da query builder `$DB->request()` / `insert()` / `update()` / `delete()`); `Migration` idempotente (`tableExists`/`fieldExists`) e `uninstall()` limpo.
-   - **XSS e CSRF:** saída em Twig com autoescape, sem `{# raw #}` / `|raw` inseguro, `Hooks::CSRF_COMPLIANT` configurado sem gambiarras legadas de `_glpi_csrf_token`.
+   - **XSS e CSRF:** saída em Twig com autoescape, sem `{# raw #}` / `|raw` inseguro, chave string `$PLUGIN_HOOKS['csrf_compliant']['<slug>'] = true;` (sinalizar como **Crítico** qualquer uso de `Hooks::CSRF_COMPLIANT`, pois foi removida na 12.0.3 e aborta o `Plugin::load()`), sem gambiarras legadas de `_glpi_csrf_token`.
    - **Hooks e Idempotência:** prevenção contra loop infinito em `ITEM_UPDATE`/`ITEM_ADD`, tratamento seguro quando `$item->input === false`, tolerância se o plugin `fields` estiver inativo, feature flag `is_active` por Entidade.
-   - **Portabilidade INCQS (`/public` + Docker/Nginx):** assets em `public/`, nenhuma URL hardcoded com `/servicedesk_prd/`, sem `.git` aninhado, sem `chmod 777` e sem credenciais/PII em código ou logs.
+   - **Portabilidade INCQS (`/public` + Docker/Nginx):** assets físicos em `public/` registrados nos hooks `Hooks::ADD_JAVASCRIPT`/`Hooks::ADD_CSS` **sem** o prefixo `public/` (`'js/...'`, `'css/...'`), nenhuma URL hardcoded com `/servicedesk_prd/` ou `/servicedesk120003/`, sem `.git` aninhado, sem `chmod 777` e sem credenciais/PII em código ou logs.
    - **Integrações & SSRF:** chamadas HTTP externas com timeout, validação TLS e documentação de liberações SSRF quando apontarem para rede interna.
 
 # Regras

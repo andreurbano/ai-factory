@@ -55,7 +55,9 @@ function plugin_init_incqsrules(): void
 {
     global $PLUGIN_HOOKS;
 
-    $PLUGIN_HOOKS[Hooks::CSRF_COMPLIANT]['incqsrules'] = true;
+    // ATENÇÃO GLPI 12.0.3+: Hooks::CSRF_COMPLIANT foi removida do enum/classe Hooks;
+    // usar sempre a chave string 'csrf_compliant' (como faz o plugin oficial fields).
+    $PLUGIN_HOOKS['csrf_compliant']['incqsrules'] = true;
 
     if (!Plugin::isPluginActive('incqsrules')) {
         return;
@@ -157,11 +159,15 @@ function plugin_incqsrules_uninstall(): bool
 ---
 
 ## 4. Cuidados de Portabilidade (Local Apache vs Docker Nginx)
-- **Assets:** colocar CSS/JS/imagens do plugin em `plugins/<slug>/public/`; referenciar via hooks (`Hooks::ADD_CSS` / `Hooks::ADD_JAVASCRIPT`) ou `Plugin::getWebDir('<slug>')` (confirmar helper disponível na 12.0.3 antes de usar — jamais hardcodear `/servicedesk_prd/plugins/...`).
+- **Assets sob `public/`:** colocar CSS/JS/imagens do plugin em `plugins/<slug>/public/` (ex.: `plugins/incqsui/public/js/user-header.js`), **mas registrar no hook SEM o prefixo `public/`**:
+  ```php
+  $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['incqsui'][] = 'js/user-header.js';
+  ```
+  O roteador do GLPI 12 resolve automaticamente `/plugins/<slug>/js/...` para `plugins/<slug>/public/js/...` tanto no Apache local (`/servicedesk120003/`) quanto no Nginx/Docker (`/`). Jamais hardcodear `/servicedesk120003/plugins/...`.
 - **Dependências:** `Guzzle` e `league/csv` foram removidos do core no GLPI 12; se necessários, declarar no `composer.json` do plugin e incluir `vendor/autoload.php` com cuidado para não colidir com o autoloader do core.
 - **CLI de gerenciamento no GLPI 12:**
   ```bash
-  sudo -u www-data /usr/bin/php8.3 /var/www/html/servicedesk_prd/bin/console plugin:resume_execution --no-interaction
-  sudo -u www-data /usr/bin/php8.3 /var/www/html/servicedesk_prd/bin/console plugin:install <slug> --force --no-interaction
-  sudo -u www-data /usr/bin/php8.3 /var/www/html/servicedesk_prd/bin/console plugin:activate <slug> --no-interaction
+  sudo -u www-data /usr/bin/php8.3 /var/www/html/servicedesk120003/bin/console plugin:resume_execution --no-interaction
+  sudo -u www-data /usr/bin/php8.3 /var/www/html/servicedesk120003/bin/console plugin:install <slug> --force --no-interaction
+  sudo -u www-data /usr/bin/php8.3 /var/www/html/servicedesk120003/bin/console plugin:activate <slug> --no-interaction
   ```
