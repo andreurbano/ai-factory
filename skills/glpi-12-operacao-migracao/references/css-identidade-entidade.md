@@ -33,13 +33,18 @@
 3. **Posição do `text_login` na tela de login (`Harpya-login-sus35-posicao`):**
    - Em `templates/pages/login.html.twig` do GLPI 12, `.rich_text_container` vem **antes** de `.row.justify-content-center` dentro do `<form>`.
    - Para posicionar o logo FIOCRUZ + SUS 35 anos no rodapé do card sem editar Twig, aplicar `display: flex; flex-direction: column` em `.page-anonymous form[action*="login.php"]` com `order: 1` em `.row.justify-content-center` e `order: 2` em `.rich_text_container`.
-4. **Cards do Catálogo de Serviços (`Harpya-glpi12-cards-hover`):**
+4. **Cards e barra superior do Catálogo de Serviços (`Harpya-glpi12-cards-hover` e `Harpya-glpi12-catalogo-controles`):**
    - No módulo nativo **Forms** do GLPI 12, os cards de Entidades/Categorias e Formulários usam `[data-glpi-service-catalog-items] div.card` e `div.card:has(.service-catalog-description)` (substituindo `.plugin_formcreator_formTile` da v10).
    - Aplicar fundo pastel suave em repouso e destaque em `:hover` / `:focus-within` usando `color-mix(in srgb, var(--tblr-primary) 24%, var(--tblr-body-bg))` + borda `var(--tblr-primary)`, garantindo adaptação automática à paleta de cada Entidade.
-5. **Portabilidade de URLs entre Apache local e Nginx Docker:**
+   - Para ocultar *"Classificar por:"* e *"Pesquisar formulários..."* sem quebrar o `ServiceCatalogController.js`, usar `display: none !important` em `div.d-flex:has([data-breadcrumbs-container]) .ms-auto:has([data-glpi-service-catalog-sort-strategy])` e `.input-icon:has([data-glpi-service-catalog-filter-items])` (mantendo os elementos no DOM e preservando o *breadcrumb*).
+5. **Interface Administrador (`body.central`) e Tela de Login (`body.welcome-anonymous`) via plugin `incqsui` (`1.3.0`):**
+   - **Sidebar sem scrollbar permanente (setas ▲▼):** o Tabler aplica `overflow-y: scroll` em `.navbar-vertical.navbar-expand-lg`; sobrescrever com `overflow-y: auto; scrollbar-width: none` + `::-webkit-scrollbar { display: none }` (mantendo `overflow: visible` em `body.navbar-collapsed`) e usar elevação suave no lugar de bordas duplas.
+   - **Cabeçalho superior sem linhas duplas e sem lag:** zerar `--tblr-navbar-border-width`, borda/sombra de `header.navbar` e `.header-container`, aplicando uma única divisória `::after` com degradê suave (evitar `backdrop-filter: blur()` em headers `sticky-lg-top`).
+   - **KPIs (`big-number`), Gráficos (`g-chart`) e Login (`login-theme.css`):** usar sempre `html:not([data-glpi-theme-dark="1"])` e `:not(.theme-dark)` com tokens `--tblr-body-bg`, `--tblr-body-color` e `--tblr-primary`, registrando CSS de páginas anônimas via `Hooks::ADD_CSS_ANONYMOUS_PAGE` (fora de `Session::getLoginUserID()`).
+6. **Portabilidade de URLs entre Apache local e Nginx Docker:**
    - Localmente o ServiceDesk 12 roda em `/servicedesk120003/`; no container `dv-servicedesk` roda na raiz `/`.
    - Ao publicar no ambiente containerizado (`091`), reescrever `/servicedesk120003/pics/` → `/pics/` no `custom_css_code` e `text_login`.
-6. **Sanitização (`strip_tags`):** nunca usar `<` ou `>` (inclusive combinador filho `>`) no `custom_css_code` — usar seletores descendentes com espaço.
-7. **Invalidação obrigatória de cache:** após atualizar `custom_css_code` no banco, executar `sudo -u www-data /usr/bin/php8.3 "$GLPI_DIR/bin/console" cache:clear` + `rm -rf "$GLPI_DIR/files/_cache/core"` e validar com `Ctrl+F5`.
-8. **Segurança:** CSS **nunca** é controle de acesso. Jamais usar `display: none` como barreira de segurança — restringir sempre via Perfil (`ProfileRight`) ou backend PHP.
-9. **Matriz de teste visual:** tela de login, barra superior (vertical e horizontal/Helpdesk), sidebar expandida e recolhida, Catálogo de Serviços, listas, chamado, módulo nativo **Forms**, abas do **Fields**, modais, modo escuro e troca dinâmica de Entidade na mesma sessão.
+7. **Sanitização (`strip_tags`):** nunca usar `<` ou `>` (inclusive combinador filho `>`) no `custom_css_code` — usar seletores descendentes com espaço.
+8. **Invalidação obrigatória de cache:** após atualizar `custom_css_code` no banco, executar `sudo -u www-data /usr/bin/php8.3 "$GLPI_DIR/bin/console" cache:clear` + `rm -rf "$GLPI_DIR/files/_cache/core"` e validar com `Ctrl+F5`.
+9. **Segurança:** CSS **nunca** é controle de acesso. Jamais usar `display: none` como barreira de segurança — restringir sempre via Perfil (`ProfileRight`) ou backend PHP.
+10. **Matriz de teste visual:** tela de login, barra superior (vertical e horizontal/Helpdesk), sidebar expandida e recolhida, Catálogo de Serviços, listas, chamado, módulo nativo **Forms**, abas do **Fields**, modais, modo escuro e troca dinâmica de Entidade na mesma sessão.

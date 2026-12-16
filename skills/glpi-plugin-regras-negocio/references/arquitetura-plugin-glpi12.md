@@ -193,3 +193,18 @@ Padrão validado em produção local no plugin `incqsui` (`1.1.0`) para customiz
 3. **Resolução nativa do Catálogo de Serviços (`?category=<ID>`):**
    - `public/js/modules/Forms/ServiceCatalogController.js` lê automaticamente `?category=<ID>` da query string e carrega `/ServiceCatalog/Items?category=<ID>` com *breadcrumb* completo.
    - Redefinir `$menu['home']['default'] = '/ServiceCatalog?category=' . $cat_id` em `Hooks::REDEFINE_MENUS` (somente em `helpdesk`) mantendo `$menu['create_ticket']['default'] = '/ServiceCatalog'`, e sincronizar a classe `.active` / `aria-current="page"` via JS quando o usuário navega entre a Entidade padrão e outras categorias.
+
+---
+
+## 6. Páginas Anônimas (`Hooks::ADD_CSS_ANONYMOUS_PAGE`) e Reestilização Zero-Flash de Gráficos ECharts
+
+Padrões validados no plugin `incqsui` (`1.3.0`) para evoluir a identidade visual sem editar Twig nem penalizar performance:
+
+1. **CSS/JS em páginas anônimas (Login, Recuperação de Senha):**
+   - `Hooks::ADD_CSS` / `Hooks::ADD_JAVASCRIPT` **não** são carregados antes da autenticação (`PluginExtension::getPluginsCssFiles(true)` usa `Hooks::ADD_CSS_ANONYMOUS_PAGE`).
+   - Registrar `$PLUGIN_HOOKS[Hooks::ADD_CSS_ANONYMOUS_PAGE]['<slug>'][] = 'css/login-theme.css';` **fora** do bloco `if (Session::getLoginUserID())` no `setup.php` (sem o prefixo `public/`).
+2. **Reestilização Zero-Flash de ECharts no Dashboard (`public/js/admin-dashboard.js`):**
+   - **Nunca** usar `MutationObserver` em `document.body` (dispara a cada tick de `animateNumbers()`) nem polling `setInterval` após `DOMContentLoaded` (causa flash das cores `tab10` antigas seguido de reanimação dupla de `1000ms`).
+   - Instalar **imediatamente no `<head>`** uma armadilha síncrona em `window.echarts` (`Object.defineProperty(window, 'echarts', { get, set })`) que envolve `echarts.init` no exato instante em que o bundle ECharts carrega, decorando `option` dentro da primeira chamada `instance.setOption(option)` **somente quando `option.series` estiver presente** (ignorando chamadas leves de hover `{ toolbox: { show } }`), com `animationDuration: 300`, `animationDurationUpdate: 0` e cache único de `getComputedStyle`.
+3. **Estabilidade do Dashboard sob Apache/WSL2:**
+   - O modo `GLPI_AJAX_DASHBOARD = 1` dispara `early_cards_script` + 4 streams paralelos (`POST /Dashboard/Cards`). Em ambientes onde o streaming chunked paralelo trava por 30s (`card-error`), definir `define('GLPI_AJAX_DASHBOARD', false);` no arquivo oficial `config/local_define.php` (carregamento único via `POST /ajax/dashboard.php?action=get_cards`) e manter `SetEnv no-gzip 1` em `<Location "/<slug>/Dashboard/Cards">` no Apache.
