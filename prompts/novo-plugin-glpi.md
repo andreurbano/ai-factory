@@ -10,9 +10,9 @@ Criar do zero um **novo plugin próprio para GLPI 12.0.3+** seguindo rigorosamen
 2. **Coletar/confirmar parâmetros essenciais** (pergunte se o usuário não informou):
    - **Slug do plugin:** apenas letras minúsculas e números (`^[a-z0-9]+$`, ex.: `incqsrules`).
    - **Nome legível e objetivo de negócio.**
-   - **Diretório destino:** padrão `/var/www/html/servicedesk_prd/plugins/<slug>` ou diretório no workspace atual.
+   - **Diretório destino:** padrão `/var/www/html/servicedesk120003/plugins/<slug>` ou diretório `plugins/<slug>` no workspace atual.
    - **Entidades alvo** e **direitos iniciais** (`ProfileRight`).
-3. **Conferir assinaturas no GLPI 12 instalado** (`/var/www/html/servicedesk_prd/src/`) para `CommonDBTM`, `CommonGLPI`, `ProfileRight`, `Migration` e `Glpi\Plugin\Hooks`.
+3. **Conferir assinaturas no GLPI 12 instalado** (`/var/www/html/servicedesk120003/src/`) para `CommonDBTM`, `CommonGLPI`, `ProfileRight`, `Migration` e `Glpi\Plugin\Hooks`.
 4. **Gerar o scaffold limpo (PHP 8.3+ com `declare(strict_types=1);`):**
    - `setup.php` (versão `1.0.0`, requisitos GLPI `12.0.0`–`12.0.99` e PHP `8.3+`, `$PLUGIN_HOOKS['csrf_compliant']['<slug>'] = true;` — nunca usar `Hooks::CSRF_COMPLIANT`, removida na 12.0.3 — e registro condicional de hooks/menus; assets em `public/js/` registrados como `'js/...'` sem o prefixo `public/`).
    - `hook.php` (`install` / `uninstall` idempotentes usando `Migration`).
@@ -27,7 +27,7 @@ Criar do zero um **novo plugin próprio para GLPI 12.0.3+** seguindo rigorosamen
 
 # Regras
 - Responda sempre em **português do Brasil**; identificadores de código (classes, métodos, tabelas, colunas) em **inglês**.
-- Nunca alterar arquivos core do GLPI; nunca hardcodear `/servicedesk_prd/` em URLs nem gravar credenciais.
+- Nunca alterar arquivos core do GLPI; nunca hardcodear `/servicedesk_prd/` ou `/servicedesk120003/` em URLs (usar `Html::getPrefixedUrl()` / `$CFG_GLPI['root_doc']`), nunca chamar `Html::redirect()` dentro de `Hooks::POST_INIT` (roda no `PostBootEvent` antes do `HttpKernel`), e nunca gravar credenciais.
 
 # Formato de Saída
 - Árvore de arquivos criados com links clicáveis.

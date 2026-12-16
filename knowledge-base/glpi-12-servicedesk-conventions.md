@@ -21,7 +21,7 @@ Convenções oficiais da série **GLPI 12.0.3 e superiores** no ambiente **Servi
 | **Banco de Dados** | MySQL `8.0.46` (`127.0.0.1:3306`, DB `servicedesk120003`) | MySQL `8.4.11` (`dv-db-lnx-v1.incqs.rj:3346`, DB `` `dv-servicedesk` ``) |
 | **Formulários** | Módulo nativo **Forms** (`glpi_forms_forms`, `glpi_forms_categories`) | Módulo nativo **Forms** |
 | **Campos Extras** | Plugin **Fields `1.25.1+`** (`12.0.0`–`12.0.99`) | Plugin **Fields `1.25.1+`** |
-| **Plugin UI Próprio** | Plugin **`incqsui` `1.0.0`** (nome do usuário no cabeçalho + tooltip da Entidade) | Plugin **`incqsui`** |
+| **Plugin UI Próprio** | Plugin **`incqsui` `1.1.0`** (nome do usuário no cabeçalho + Home Self-Service na Entidade padrão) | Plugin **`incqsui`** |
 
 ## 3. Árvore de Entidades e Identidade Visual INCQS
 
@@ -50,7 +50,7 @@ Convenções oficiais da série **GLPI 12.0.3 e superiores** no ambiente **Servi
 | `005.02-ConfigurarApachePublicGlpi12.sh` | Configura Apache `/public` (`conf-available/glpi12-servicedesk120003.conf`), `apache2ctl configtest` e teste HTTP. |
 | `006.01-InstalarAtualizarPluginFields.sh` | Retoma plugins (`plugin:resume_execution`), instala (`--force`) e ativa Fields `1.25.1`. |
 | `006.02-MigrarFormcreatorParaFormsNativo.sh` | Executa `migration:formcreator_plugin_to_core` nativo e preenche `glpi_forms_categories.description` a partir de `glpi_entities.comment` (com fallback para `glpi_plugin_formcreator_categories.comment`). |
-| `006.03-InstalarPluginIncqsUi.sh` | Valida sintaxe PHP 8.3, instala e ativa o plugin próprio `incqsui` (`plugins/incqsui/`). |
+| `006.03-InstalarPluginIncqsUi.sh` | Valida sintaxe PHP 8.3, instala e ativa o plugin próprio `incqsui` `1.1.0` (`plugins/incqsui/`: nome do usuário no cabeçalho + Home do Self-Service direcionada para a Entidade padrão do usuário). |
 | `006.04-AplicarIconesCatalogoServicos.sh` | Copia os `19` ícones SVG de `img/illustrations/` para `files/_pictures/illustrations/` e vincula nativamente as `12` categorias (`glpi_forms_categories.illustration`) e os `7` formulários da CRA (`glpi_forms_forms.illustration`). |
 | `007.01-ValidarPosMigracao.sh` | Desativa manutenção, reconcilia contagens `servicedesk100028` vs `servicedesk120003`, valida `system:status`, Apache (`grep -Rn`), HTTP dos assets em `/public/pics/` e logs PHP/SQL. |
 | `099.01-RollbackParaVersao10.sh` | Limpa/arquiva apenas o destino (`servicedesk120003`, BD e conf Apache) e opcionalmente reverte PHP 8.1 (preservando a origem intacta; `RESTAURAR_ORIGEM=1` restaura a origem se solicitado). |
@@ -68,3 +68,7 @@ Convenções oficiais da série **GLPI 12.0.3 e superiores** no ambiente **Servi
    - Descrições em `glpi_forms_categories.description`; ícones SVG em `files/_pictures/illustrations/` com `custom:<arquivo.svg>` em `glpi_forms_categories.illustration` e `glpi_forms_forms.illustration` (ver `glpi-banco-icones-imagens.md`).
    - Destaque de hover/foco (`Harpya-glpi12-cards-hover`): aplicar em `[data-glpi-service-catalog-items] div.card` e `div.card:has(.service-catalog-description)` (nunca `section.card`) usando `color-mix(in srgb, var(--tblr-primary) 24%, var(--tblr-body-bg))` + borda `var(--tblr-primary)` em `:hover` e `:focus-within` — adapta-se automaticamente à paleta de cada Entidade.
 9. **Symlinks no Apache (`conf-enabled/`):** usar `grep -Rn` (com `-R` maiúsculo) ao auditar `/etc/apache2/conf-enabled/` e `/etc/apache2/sites-enabled/`.
+10. **Home do Self-Service na Entidade padrão (`/ServiceCatalog?category=<ID>`) e ciclo de `Hooks::POST_INIT`:**
+    - `public/js/modules/Forms/ServiceCatalogController.js` lê `?category=<ID>` nativamente e carrega os formulários da categoria via `/ServiceCatalog/Items?category=<ID>` mantendo o *breadcrumb* navegável.
+    - No plugin `incqsui` (`1.1.0`), `Hooks::REDEFINE_MENUS` redireciona apenas o item `Home` (`$menu['home']['default']`) na interface `helpdesk` para a categoria correspondente à Entidade padrão do usuário (`glpi_users.entities_id` → `glpi_forms_categories`, mantendo `Catálogo de serviços` em `/ServiceCatalog`), enquanto `Hooks::POST_INIT` redireciona `GET /Helpdesk` e `/front/helpdesk.public.php` (preservando `central` e oferecendo bypass `/Helpdesk?classic_home=1`).
+    - **Atenção crítica de arquitetura:** `Hooks::POST_INIT` dispara em `PostBootEvent` **antes** de `HttpKernel::handle()`, onde `RedirectExceptionListener` ainda não está ativo; portanto, **nunca** chamar `Html::redirect()` (que lança `RedirectException`) dentro de `POST_INIT` — usar `header('Location: ' . Html::getPrefixedUrl(...), true, 302); exit;` protegido por guardas de CLI, `headers_sent()`, modo manutenção, método `GET`, AJAX, `mustChangePassword()`, `interface === 'helpdesk'` e `isServiceCatalogEnabled()`.

@@ -171,3 +171,25 @@ function plugin_incqsrules_uninstall(): bool
   sudo -u www-data /usr/bin/php8.3 /var/www/html/servicedesk120003/bin/console plugin:install <slug> --force --no-interaction
   sudo -u www-data /usr/bin/php8.3 /var/www/html/servicedesk120003/bin/console plugin:activate <slug> --no-interaction
   ```
+
+---
+
+## 5. Redirecionamento e Menu no Self-Service (`Hooks::POST_INIT` + `Hooks::REDEFINE_MENUS`)
+
+Padrão validado em produção local no plugin `incqsui` (`1.1.0`) para customizar a página inicial e a navegação da interface simplificada (`helpdesk`) sem tocar em nenhum controller ou template Twig do core:
+
+1. **Ordem real de execução no Kernel do GLPI 12 (`src/Glpi/Kernel/ListenersPriority.php`):**
+   - `InitializeDbConnection` (`190`) → `LoadLegacyConfiguration` (`170`) → `SessionStart` (`130`) → `InitializePlugins` (`90`, que dispara `Hooks::POST_INIT`) → `HttpKernel::handle()` (onde atuam `PluginsRouterListener`, controllers e `RedirectExceptionListener`).
+2. **Armadilha crítica do `Html::redirect()` dentro de `Hooks::POST_INIT`:**
+   - No GLPI 12, `Html::redirect()` lança `Glpi\Exception\RedirectException`, que só é convertida em HTTP `302` pelo `RedirectExceptionListener` **durante** `HttpKernel::handle()`.
+   - Como `POST_INIT` roda ainda no `PostBootEvent`, chamar `Html::redirect()` ali pode gerar exceção não tratada. Para redirecionamento server-side em `POST_INIT`, usar `header('Location: ' . Html::getPrefixedUrl($route), true, 302); exit;` **sempre** com todas as guardas:
+     - `PHP_SAPI !== 'cli'` e `!headers_sent()`
+     - `empty($CFG_GLPI['maintenance_mode'])`
+     - `$_SERVER['REQUEST_METHOD'] === 'GET'` e não-AJAX (`X-Requested-With !== xmlhttprequest`)
+     - `Session::getLoginUserID()` e `Session::getCurrentInterface() === 'helpdesk'` (nunca afetar `central`)
+     - `!Session::mustChangePassword()` e respeito a parâmetros especiais (`?classic_home=1`, `active_entity`, `is_recursive`)
+     - Match exato do caminho relativo ao `$CFG_GLPI['root_doc']` (ex.: `/Helpdesk` e `/front/helpdesk.public.php`, ignorando `/Helpdesk/Search` e `/Helpdesk/Translation/...`)
+     - `Entity::isServiceCatalogEnabled()` antes de enviar para `/ServiceCatalog`
+3. **Resolução nativa do Catálogo de Serviços (`?category=<ID>`):**
+   - `public/js/modules/Forms/ServiceCatalogController.js` lê automaticamente `?category=<ID>` da query string e carrega `/ServiceCatalog/Items?category=<ID>` com *breadcrumb* completo.
+   - Redefinir `$menu['home']['default'] = '/ServiceCatalog?category=' . $cat_id` em `Hooks::REDEFINE_MENUS` (somente em `helpdesk`) mantendo `$menu['create_ticket']['default'] = '/ServiceCatalog'`, e sincronizar a classe `.active` / `aria-current="page"` via JS quando o usuário navega entre a Entidade padrão e outras categorias.
