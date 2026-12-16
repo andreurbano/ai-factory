@@ -196,9 +196,9 @@ Padrão validado em produção local no plugin `incqsui` (`1.1.0`) para customiz
 
 ---
 
-## 6. Páginas Anônimas (`Hooks::ADD_CSS_ANONYMOUS_PAGE`) e Reestilização Zero-Flash de Gráficos ECharts
+## 6. Páginas Anônimas (`Hooks::ADD_CSS_ANONYMOUS_PAGE`), Abas no Servidor, ECharts Zero-Flash e CSS Modular
 
-Padrões validados no plugin `incqsui` (`1.3.0`) para evoluir a identidade visual sem editar Twig nem penalizar performance:
+Padrões validados no plugin `incqsui` (`1.4.0`) para evoluir a identidade visual sem editar Twig nem penalizar performance:
 
 1. **CSS/JS em páginas anônimas (Login, Recuperação de Senha):**
    - `Hooks::ADD_CSS` / `Hooks::ADD_JAVASCRIPT` **não** são carregados antes da autenticação (`PluginExtension::getPluginsCssFiles(true)` usa `Hooks::ADD_CSS_ANONYMOUS_PAGE`).
@@ -208,3 +208,8 @@ Padrões validados no plugin `incqsui` (`1.3.0`) para evoluir a identidade visua
    - Instalar **imediatamente no `<head>`** uma armadilha síncrona em `window.echarts` (`Object.defineProperty(window, 'echarts', { get, set })`) que envolve `echarts.init` no exato instante em que o bundle ECharts carrega, decorando `option` dentro da primeira chamada `instance.setOption(option)` **somente quando `option.series` estiver presente** (ignorando chamadas leves de hover `{ toolbox: { show } }`), com `animationDuration: 300`, `animationDurationUpdate: 0` e cache único de `getComputedStyle`.
 3. **Estabilidade do Dashboard sob Apache/WSL2:**
    - O modo `GLPI_AJAX_DASHBOARD = 1` dispara `early_cards_script` + 4 streams paralelos (`POST /Dashboard/Cards`). Em ambientes onde o streaming chunked paralelo trava por 30s (`card-error`), definir `define('GLPI_AJAX_DASHBOARD', false);` no arquivo oficial `config/local_define.php` (carregamento único via `POST /ajax/dashboard.php?action=get_cards`) e manter `SetEnv no-gzip 1` em `<Location "/<slug>/Dashboard/Cards">` no Apache.
+4. **Aba ativa da `Central` no servidor (`Session::setActiveTab`) — nunca clicar abas no `DOMContentLoaded`:**
+   - Scripts registrados em `Hooks::ADD_JAVASCRIPT` carregam no `<head>`, executando seu `DOMContentLoaded` **antes** do script inline gerado por `Ajax::createTabs()` anexar o listener `shown.bs.tab`. Disparar `dashTab.click()` nesse momento marca a aba como `.active` prematuramente e impede o `GET /ajax/common.tabs.php?_glpi_tab=Central$0`, deixando o painel em branco.
+   - Sempre forçar a aba ativa no servidor dentro de `Hooks::POST_INIT` (`Session::setActiveTab('Central', 'Central$0')` quando `GET /front/central.php` ou `/Central`, `interface === 'central'`, `!isset($_GET['forcetab'])` e `\Glpi\Dashboard\Grid::canViewOneDashboard()`).
+5. **Modularidade de CSS e cache-busting:**
+   - Separar folhas CSS por contexto em `public/css/` (`login-theme.css`, `admin-dashboard.css`, `tickets-search.css`) e incrementar `PLUGIN_<SLUG>_VERSION` em `setup.php` a cada alteração de asset para garantir invalidação automática de cache no navegador.
