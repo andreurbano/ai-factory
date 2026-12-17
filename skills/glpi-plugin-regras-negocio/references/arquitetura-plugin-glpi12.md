@@ -198,14 +198,15 @@ Padrão validado em produção local no plugin `incqsui` (`1.1.0`) para customiz
 
 ## 6. Páginas Anônimas (`Hooks::ADD_CSS_ANONYMOUS_PAGE`), Abas no Servidor, ECharts Zero-Flash e CSS Modular
 
-Padrões validados no plugin `incqsui` (`1.6.0`) para evoluir a identidade visual e fluxos de navegação sem editar Twig nem penalizar performance:
+Padrões validados no plugin `incqsui` (`1.7.0`) para evoluir a identidade visual e fluxos de navegação sem editar Twig nem penalizar performance:
 
 1. **CSS/JS em páginas anônimas (Login, Recuperação de Senha e Formulários Públicos):**
    - `Hooks::ADD_CSS` / `Hooks::ADD_JAVASCRIPT` **não** são carregados antes da autenticação (`PluginExtension::getPluginsCssFiles(true)` usa `Hooks::ADD_CSS_ANONYMOUS_PAGE`).
    - Registrar `$PLUGIN_HOOKS[Hooks::ADD_CSS_ANONYMOUS_PAGE]['<slug>'][] = 'css/login-theme.css';` **fora** do bloco `if (Session::getLoginUserID())` no `setup.php` (sem o prefixo `public/`). Folhas usadas tanto em sessões autenticadas quanto anônimas (ex.: `css/form-renderer.css` para formulários públicos `/Form/Render/{id}`) devem ser registradas em **ambos** `Hooks::ADD_CSS` e `Hooks::ADD_CSS_ANONYMOUS_PAGE`.
-2. **Reestilização Zero-Flash de ECharts no Dashboard (`public/js/admin-dashboard.js`):**
-   - **Nunca** usar `MutationObserver` em `document.body` (dispara a cada tick de `animateNumbers()`) nem polling `setInterval` após `DOMContentLoaded` (causa flash das cores `tab10` antigas seguido de reanimação dupla de `1000ms`).
-   - Instalar **imediatamente no `<head>`** uma armadilha síncrona em `window.echarts` (`Object.defineProperty(window, 'echarts', { get, set })`) que envolve `echarts.init` no exato instante em que o bundle ECharts carrega, decorando `option` dentro da primeira chamada `instance.setOption(option)` **somente quando `option.series` estiver presente** (ignorando chamadas leves de hover `{ toolbox: { show } }`), com `animationDuration: 300`, `animationDurationUpdate: 0` e cache único de `getComputedStyle`.
+2. **Reestilização Zero-Flash de ECharts no Dashboard (`public/js/admin-dashboard.js`) via `Proxy`:**
+   - **Armadilha crítica Webpack:** no GLPI 12, `public/lib/echarts.js` expõe `echarts.init` via getter *read-only* (`Object.defineProperty(exports, key, { get })`); atribuir `echartsObj.init = ...` falha em `strict mode`. Envolver o módulo com **`new Proxy(echartsObj, { get })`** (sem mutar o objeto original) dentro da armadilha síncrona `Object.defineProperty(window, 'echarts', { get, set })` no `<head>`.
+   - **Nunca** usar `MutationObserver` em `document.body` (dispara a cada tick de `animateNumbers()`) nem polling `setInterval` após `DOMContentLoaded` (causa flash de cores antigas e reanimação dupla).
+   - Decorar `option` na primeira chamada `instance.setOption(option)` **somente quando `option.series` estiver presente** (ignorando chamadas leves de hover `{ toolbox: { show } }`), aplicando **paleta multicolorida editorial de 10 cores liderada pela Entidade ativa** em `bar`, `pie`/`donut` (preservando fatia vazia de semi-donut `half`) e `line`/`area`, com `animationDuration: 320`, `animationDurationUpdate: 0` e cache único de `getComputedStyle`.
 3. **Estabilidade do Dashboard sob Apache/WSL2:**
    - O modo `GLPI_AJAX_DASHBOARD = 1` dispara `early_cards_script` + 4 streams paralelos (`POST /Dashboard/Cards`). Em ambientes onde o streaming chunked paralelo trava por 30s (`card-error`), definir `define('GLPI_AJAX_DASHBOARD', false);` no arquivo oficial `config/local_define.php` (carregamento único via `POST /ajax/dashboard.php?action=get_cards`) e manter `SetEnv no-gzip 1` em `<Location "/<slug>/Dashboard/Cards">` no Apache.
 4. **Aba ativa da `Central` no servidor (`Session::setActiveTab`) — nunca clicar abas no `DOMContentLoaded`:**

@@ -12,18 +12,18 @@ Todos os ícones abaixo estão versionados em `~/ai-factory/assets/glpi-icons/<t
 | Arquivo | Uso / Entidade | Conceito Visual | Paleta (Fundo / Borda / Primária / Traço) |
 | :--- | :--- | :--- | :--- |
 | `laboratorio-saude/incqs-cra.svg` | **CRA** (Central de Recolhimento de Amostras) | Rack de tubos de ensaio + check de recebimento | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
-| `laboratorio-saude/incqs-cra-exame-amostra.svg` | **CRA — Exame e Amostra** | Frasco Erlenmeyer + tubo de amostra (triagem/exame) | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
+| `laboratorio-saude/incqs-cra-exame-amostra.svg` | **CRA — Exame e Amostra** | Frasco Erlenmeyer verde-sálvia + tubo âmbar + tampa petróleo | `#e7f4ec` / `#bddbc8` / `#529e70` + `#e58638` + `#2c848a` / `#6b2f10` |
 | `laboratorio-saude/incqs-cibio.svg` | **CiBio** (Comissão Interna de Biossegurança) | Escudo de proteção + símbolo de biossegurança | `#ebf4f5` / `#cde6e8` / `#00858c` / `#182e53` |
 | `laboratorio-saude/incqs-labmet.svg` | **LABMET** (Laboratório de Metrologia) | Balança de precisão / calibração com escala | `#f7ecec` / `#eed3d5` / `#cc3121` / `#742c38` |
 
 ### Tema: `atendimento-formularios`
 | Arquivo | Uso / Entidade | Conceito Visual | Paleta (Fundo / Borda / Primária / Traço) |
 | :--- | :--- | :--- | :--- |
-| `atendimento-formularios/incqs-cra-ajuda.svg` | **CRA — Ajuda** (Busca/Entrega, Dúvida, Erro, Rastreio) | Interrogação de ajuda + lupa de rastreio | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
-| `atendimento-formularios/incqs-cra-compromisso.svg` | **CRA — Compromisso** (Capacitação, Reunião, Visitação) | Calendário + relógio de agendamento | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
-| `atendimento-formularios/incqs-cra-demanda.svg` | **CRA — Demanda** (Aviso, Projeto, Relatório, Inclusões) | Documento de solicitação + badge `+` | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
-| `atendimento-formularios/incqs-cra-fluxo.svg` | **CRA — Fluxo** (Fluxo Lab, Permissão, IP, GALxGAL) | Fluxograma de nós conectados com setas | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
-| `atendimento-formularios/incqs-cra-produtos.svg` | **CRA — Produtos** (Chefia, Gerências, Núcleos Técnicos) | Cubo/pacote de produto + selo de aprovação | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
+| `atendimento-formularios/incqs-cra-ajuda.svg` | **CRA — Ajuda** (Busca/Entrega, Dúvida, Erro, Rastreio) | Interrogação petróleo + lupa âmbar dourado | `#e6f3f4` / `#b9dce0` / `#1e6b72` + `#f5b83d` / `#6b2f10` |
+| `atendimento-formularios/incqs-cra-compromisso.svg` | **CRA — Compromisso** (Capacitação, Reunião, Visitação) | Calendário terracota + relógio azul-ardósia | `#f9eae6` / `#e9c7be` / `#cf614b` + `#446b9c` + `#f5b83d` / `#6b2f10` |
+| `atendimento-formularios/incqs-cra-demanda.svg` | **CRA — Demanda** (Aviso, Projeto, Relatório, Inclusões) | Documento âmbar + badge `+` verde-sálvia | `#f9f0d9` / `#ead39e` / `#f5b83d` + `#4f9468` / `#6b2f10` |
+| `atendimento-formularios/incqs-cra-fluxo.svg` | **CRA — Fluxo** (Fluxo Lab, Permissão, IP, GALxGAL) | Fluxograma com 4 nós coloridos (violeta, petróleo, âmbar, sálvia) | `#f0eaf8` / `#d3c4ea` / `#8266ad` + `#469ca1` + `#f5b83d` + `#5aa074` / `#6b2f10` |
+| `atendimento-formularios/incqs-cra-produtos.svg` | **CRA — Produtos** (Chefia, Gerências, Núcleos Técnicos) | Caixa 3D âmbar/ocre + selo `✓` verde-sálvia | `#f7eddf` / `#e5ccaa` / `#f5b83d` + `#e8b878` + `#4f9468` / `#6b2f10` |
 
 ### Tema: `gestao-projetos`
 | Arquivo | Uso / Entidade | Conceito Visual | Paleta (Fundo / Borda / Primária / Traço) |
@@ -35,7 +35,7 @@ Todos os ícones abaixo estão versionados em `~/ai-factory/assets/glpi-icons/<t
 | :--- | :--- | :--- | :--- |
 | `institucional-pessoas/incqs-incqs.svg` | **INCQS** (Categoria Raiz Institucional) | Fachada institucional / prédio de qualidade | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
 | `institucional-pessoas/incqs-sgt.svg` | **SGT** (Serviço de Gestão do Trabalho) | Equipe / gestão de pessoas + crachá | `#efeaf6` / `#ddd4ee` / `#7a62a8` / `#3d2a63` |
-| `institucional-pessoas/incqs-cra-usuario-unidade.svg` | **CRA — Usuário e Unidade** (Criação/Inativação/Reset) | Cartão de usuário/unidade + chave de senha | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
+| `institucional-pessoas/incqs-cra-usuario-unidade.svg` | **CRA — Usuário e Unidade** (Criação/Inativação/Reset) | Crachá azul-ardósia + detalhe rosa-antigo + selo chave âmbar | `#eaf0f7` / `#c2d2e8` / `#527bb3` + `#c96b88` + `#d99526` / `#6b2f10` |
 
 ### Tema: `tecnologia-informacao`
 | Arquivo | Uso / Entidade | Conceito Visual | Paleta (Fundo / Borda / Primária / Traço) |
@@ -62,12 +62,9 @@ Para que novos ícones de formulários e categorias mantenham **100% de harmonia
    ```xml
    <rect x="6" y="6" width="88" height="88" rx="22" fill="<FUNDO_PASTEL>" stroke="<BORDA_PASTEL>" stroke-width="2"/>
    ```
-3. **Sistema de 4 cores por Entidade/Tema:**
-   - **Fundo do badge (`fill`):** `--tblr-body-bg` da Entidade (ex.: `#edf5ef` na SGTI).
-   - **Borda do badge (`stroke`):** tom pastel intermediário (cabeçalho de seção da Entidade).
-   - **Destaque / acento:** `--tblr-primary` da Entidade (ex.: `#6ca078`, `#00858c`, `#cc3121`, `#fec95c`).
-   - **Traço principal:** `--tblr-body-color` da Entidade (ex.: `#264e3a`, `#182e53`, `#742c38`, `#76320d`), espessura `2.2` a `3.0`, com `stroke-linecap="round"` e `stroke-linejoin="round"`.
-   - **Preenchimento interno de contraste:** `#ffffff` nos elementos em primeiro plano.
+3. **Sistemas de cor suportados (ambos coerentes com a identidade visual INCQS):**
+   - **Categorias / Entidades (monocromático por Entidade):** usa as 4 cores oficiais da Entidade (`--tblr-body-bg` no fundo do badge, tom pastel intermediário na borda, `--tblr-primary` no acento e `--tblr-body-color` no traço).
+   - **Formulários internos de uma Entidade (padrão editorial multicolorido harmonizado — preferido pelo INCQS):** cada formulário recebe uma cor temática distinta da **paleta multicolorida editorial INCQS** (mesma família de 10 cores dos gráficos do Dashboard: Âmbar `#d99526`/`#f5b83d`, Petróleo `#2c848a`, Terracota `#cf614b`, Verde-Sálvia `#4f9468`, Violeta `#8266ad`, Rosa-Antigo `#c96b88`, Azul-Ardósia `#446b9c`, Ocre `#e8b878`) com fundo pastel suave da própria cor do ícone, mantendo o **traço estrutural unificado da Entidade** (ex.: `#6b2f10` na CRA, espessura `2.2` a `3.0`, `stroke-linecap="round"`, `stroke-linejoin="round"`) e `#ffffff` nos elementos de primeiro plano.
 4. **Nomenclatura estrita:** `incqs-<slug-kebab-case>.svg` (apenas `[a-z0-9_.-]`, sem espaços nem acentos, para compatibilidade com a rota Symfony `/UI/Illustration/CustomIllustration/{id}`).
 5. **Validação obrigatória antes de publicar:**
    - Checar XML bem-formado com `python3 -c 'import xml.etree.ElementTree as ET; ET.parse("arquivo.svg")'`.
