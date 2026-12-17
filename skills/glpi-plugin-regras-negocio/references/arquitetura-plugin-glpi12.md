@@ -198,11 +198,11 @@ Padrão validado em produção local no plugin `incqsui` (`1.1.0`) para customiz
 
 ## 6. Páginas Anônimas (`Hooks::ADD_CSS_ANONYMOUS_PAGE`), Abas no Servidor, ECharts Zero-Flash e CSS Modular
 
-Padrões validados no plugin `incqsui` (`1.5.0`) para evoluir a identidade visual e fluxos de navegação sem editar Twig nem penalizar performance:
+Padrões validados no plugin `incqsui` (`1.6.0`) para evoluir a identidade visual e fluxos de navegação sem editar Twig nem penalizar performance:
 
-1. **CSS/JS em páginas anônimas (Login, Recuperação de Senha):**
+1. **CSS/JS em páginas anônimas (Login, Recuperação de Senha e Formulários Públicos):**
    - `Hooks::ADD_CSS` / `Hooks::ADD_JAVASCRIPT` **não** são carregados antes da autenticação (`PluginExtension::getPluginsCssFiles(true)` usa `Hooks::ADD_CSS_ANONYMOUS_PAGE`).
-   - Registrar `$PLUGIN_HOOKS[Hooks::ADD_CSS_ANONYMOUS_PAGE]['<slug>'][] = 'css/login-theme.css';` **fora** do bloco `if (Session::getLoginUserID())` no `setup.php` (sem o prefixo `public/`).
+   - Registrar `$PLUGIN_HOOKS[Hooks::ADD_CSS_ANONYMOUS_PAGE]['<slug>'][] = 'css/login-theme.css';` **fora** do bloco `if (Session::getLoginUserID())` no `setup.php` (sem o prefixo `public/`). Folhas usadas tanto em sessões autenticadas quanto anônimas (ex.: `css/form-renderer.css` para formulários públicos `/Form/Render/{id}`) devem ser registradas em **ambos** `Hooks::ADD_CSS` e `Hooks::ADD_CSS_ANONYMOUS_PAGE`.
 2. **Reestilização Zero-Flash de ECharts no Dashboard (`public/js/admin-dashboard.js`):**
    - **Nunca** usar `MutationObserver` em `document.body` (dispara a cada tick de `animateNumbers()`) nem polling `setInterval` após `DOMContentLoaded` (causa flash das cores `tab10` antigas seguido de reanimação dupla de `1000ms`).
    - Instalar **imediatamente no `<head>`** uma armadilha síncrona em `window.echarts` (`Object.defineProperty(window, 'echarts', { get, set })`) que envolve `echarts.init` no exato instante em que o bundle ECharts carrega, decorando `option` dentro da primeira chamada `instance.setOption(option)` **somente quando `option.series` estiver presente** (ignorando chamadas leves de hover `{ toolbox: { show } }`), com `animationDuration: 300`, `animationDurationUpdate: 0` e cache único de `getComputedStyle`.
@@ -214,4 +214,4 @@ Padrões validados no plugin `incqsui` (`1.5.0`) para evoluir a identidade visua
 5. **Redirecionamento pós-troca de perfil para `central` (`_redirected_from_profile_selector`):**
    - Ao selecionar um perfil da interface padrão (ex.: **Administrador**) no seletor do cabeçalho, `ChangeProfileController` retorna à URL anterior com `?_redirected_from_profile_selector=true`. Interceptar esse parâmetro em `Hooks::POST_INIT` quando `Session::getCurrentInterface() === 'central'`, forçar `Session::setActiveTab('Central', 'Central$0')` (se `Grid::canViewOneDashboard()`) e redirecionar (`302`) para `Html::getPrefixedUrl('/front/central.php')` (URL limpa, sem loop).
 6. **Modularidade de CSS e cache-busting:**
-   - Separar folhas CSS por contexto em `public/css/` (`login-theme.css`, `helpdesk-home.css`, `admin-dashboard.css`, `tickets-search.css`) e incrementar `PLUGIN_<SLUG>_VERSION` em `setup.php` a cada alteração de asset para garantir invalidação automática de cache no navegador.
+   - Separar folhas CSS por contexto em `public/css/` (`login-theme.css`, `helpdesk-home.css`, `form-renderer.css`, `admin-dashboard.css`, `tickets-search.css`) e incrementar `PLUGIN_<SLUG>_VERSION` em `setup.php` a cada alteração de asset para garantir invalidação automática de cache no navegador.
