@@ -15,12 +15,12 @@ Reutilizar ou criar novos **ícones SVG vetoriais (`100×100`)** coerentes com a
    - `manutencao-operacoes/` (`Manutenção`, `Monitoramento`)
 2. **Confirmar parâmetros do novo ícone** (pergunte se o usuário não informou):
    - Alvo: **Categoria** (`glpi_forms_categories`) ou **Formulário** (`glpi_forms_forms`) e seu nome exato.
-   - Entidade/Tema e estilo de paleta: **monocromático da Entidade** (para Categorias/Entidades) ou **multicolorido editorial harmonizado** da paleta INCQS (padrão preferido para Formulários internos, mantendo o traço institucional da Entidade conforme `glpi-banco-icones-imagens.md`).
+   - Entidade/Tema e cor protagonista (usar sempre o **padrão editorial multicolorido harmonizado unificado** em `glpi-banco-icones-imagens.md`, com 2 a 4 cores da paleta INCQS, fundo pastel suave equilibrado e traço estrutural `#6b2f10`).
    - Metáfora visual desejada (ex.: documento, equipamento, acesso, calendário, amostra, aprovação).
 3. **Gerar o SVG seguindo a especificação padrão INCQS:**
    - `viewBox="0 0 100 100" width="100" height="100" fill="none"`.
    - Badge arredondado base `<rect x="6" y="6" width="88" height="88" rx="22" fill="<FUNDO_PASTEL>" stroke="<BORDA_PASTEL>" stroke-width="2"/>`.
-   - Elementos vetoriais limpos (`stroke-width="2.2"` a `3.0`, `stroke-linecap="round"`, `stroke-linejoin="round"`), contraste branco (`#ffffff`) + cor(es) editoriais harmônicas da paleta INCQS + traço escuro institucional da Entidade (ex.: `#6b2f10` na CRA).
+   - Elementos vetoriais limpos (`stroke-width="2.2"` a `3.0`, `stroke-linecap="round"`, `stroke-linejoin="round"`), contraste branco (`#ffffff`) + 2 a 4 cores editoriais harmônicas da paleta INCQS + traço estrutural unificado `#6b2f10` + selos circulares com contorno `#6b2f10` e ícone branco interno.
    - Nome em `kebab-case` sem acentos: `incqs-<slug>.svg`.
    - Zero `<script>`, zero links externos, zero fontes embutidas.
 4. **Validar e armazenar em dois lugares:**

@@ -11,10 +11,10 @@ Todos os ícones abaixo estão versionados em `~/ai-factory/assets/glpi-icons/<t
 ### Tema: `laboratorio-saude`
 | Arquivo | Uso / Entidade | Conceito Visual | Paleta (Fundo / Borda / Primária / Traço) |
 | :--- | :--- | :--- | :--- |
-| `laboratorio-saude/incqs-cra.svg` | **CRA** (Central de Recolhimento de Amostras) | Rack de tubos de ensaio + check de recebimento | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
+| `laboratorio-saude/incqs-cra.svg` | **CRA** (Central de Recolhimento de Amostras) | Rack com 3 tubos coloridos (âmbar, laranja, sálvia), tampas petróleo + selo `✓` sálvia | `#f9f0d9` / `#ead39e` / `#f5b83d` + `#e58638` + `#529e70` + `#2c848a` / `#6b2f10` |
 | `laboratorio-saude/incqs-cra-exame-amostra.svg` | **CRA — Exame e Amostra** | Frasco Erlenmeyer verde-sálvia + tubo âmbar + tampa petróleo | `#e7f4ec` / `#bddbc8` / `#529e70` + `#e58638` + `#2c848a` / `#6b2f10` |
-| `laboratorio-saude/incqs-cibio.svg` | **CiBio** (Comissão Interna de Biossegurança) | Escudo de proteção + símbolo de biossegurança | `#ebf4f5` / `#cde6e8` / `#00858c` / `#182e53` |
-| `laboratorio-saude/incqs-labmet.svg` | **LABMET** (Laboratório de Metrologia) | Balança de precisão / calibração com escala | `#f7ecec` / `#eed3d5` / `#cc3121` / `#742c38` |
+| `laboratorio-saude/incqs-cibio.svg` | **CiBio** (Comissão Interna de Biossegurança) | Escudo ciano com símbolo biossegurança colorido (petróleo, sálvia, azul-ardósia e miolo âmbar) | `#e6f3f4` / `#b9dce0` / `#469ca1` + `#529e70` + `#446b9c` + `#f5b83d` / `#6b2f10` |
+| `laboratorio-saude/incqs-labmet.svg` | **LABMET** (Laboratório de Metrologia) | Balança com pivô âmbar, pratos terracota/azul-ardósia + escala petróleo | `#f9eae6` / `#e9c7be` / `#cf614b` + `#446b9c` + `#f5b83d` + `#2c848a` / `#6b2f10` |
 
 ### Tema: `atendimento-formularios`
 | Arquivo | Uso / Entidade | Conceito Visual | Paleta (Fundo / Borda / Primária / Traço) |
@@ -28,28 +28,28 @@ Todos os ícones abaixo estão versionados em `~/ai-factory/assets/glpi-icons/<t
 ### Tema: `gestao-projetos`
 | Arquivo | Uso / Entidade | Conceito Visual | Paleta (Fundo / Borda / Primária / Traço) |
 | :--- | :--- | :--- | :--- |
-| `gestao-projetos/incqs-atpi.svg` | **ATPI** (Assistência Técnica de Projetos Institucionais) | Prancheta de projetos/cronograma Gantt + check | `#f7eef2` / `#eed3de` / `#d07c96` / `#7a284e` |
+| `gestao-projetos/incqs-atpi.svg` | **ATPI** (Assistência Técnica de Projetos Institucionais) | Prancheta rosa-antigo com barras Gantt coloridas (rosa, âmbar, petróleo) + selo `✓` sálvia | `#f7ecf1` / `#e6c8d6` / `#c96b88` + `#f5b83d` + `#469ca1` + `#4f9468` / `#6b2f10` |
 
 ### Tema: `institucional-pessoas`
 | Arquivo | Uso / Entidade | Conceito Visual | Paleta (Fundo / Borda / Primária / Traço) |
 | :--- | :--- | :--- | :--- |
-| `institucional-pessoas/incqs-incqs.svg` | **INCQS** (Categoria Raiz Institucional) | Fachada institucional / prédio de qualidade | `#f4ebd7` / `#e8d6b0` / `#fec95c` / `#76320d` |
-| `institucional-pessoas/incqs-sgt.svg` | **SGT** (Serviço de Gestão do Trabalho) | Equipe / gestão de pessoas + crachá | `#efeaf6` / `#ddd4ee` / `#7a62a8` / `#3d2a63` |
+| `institucional-pessoas/incqs-incqs.svg` | **INCQS** (Categoria Raiz Institucional) | Fachada institucional com frontão âmbar, colunas petróleo e porta terracota | `#f9f0d9` / `#ead39e` / `#f5b83d` + `#2c848a` + `#cf614b` / `#6b2f10` |
+| `institucional-pessoas/incqs-sgt.svg` | **SGT** (Serviço de Gestão do Trabalho) | Equipe multicolorida (petróleo, violeta central com crachá âmbar, e âmbar) | `#f0eaf8` / `#d3c4ea` / `#8266ad` + `#5daeb3` + `#f5b83d` / `#6b2f10` |
 | `institucional-pessoas/incqs-cra-usuario-unidade.svg` | **CRA — Usuário e Unidade** (Criação/Inativação/Reset) | Crachá azul-ardósia + detalhe rosa-antigo + selo chave âmbar | `#eaf0f7` / `#c2d2e8` / `#527bb3` + `#c96b88` + `#d99526` / `#6b2f10` |
 
 ### Tema: `tecnologia-informacao`
 | Arquivo | Uso / Entidade | Conceito Visual | Paleta (Fundo / Borda / Primária / Traço) |
 | :--- | :--- | :--- | :--- |
-| `tecnologia-informacao/incqs-sgti.svg` | **SGTI** (Serviço de Gestão de TI) | Monitor de TI + código `</>` + engrenagem | `#edf5ef` / `#d4e7d9` / `#6ca078` / `#264e3a` |
-| `tecnologia-informacao/incqs-desenvolvimento.svg` | **Desenvolvimento** (Setor de Desenvolvimento) | Janela de código fonte `</>` | `#edf5ef` / `#d4e7d9` / `#6ca078` / `#264e3a` |
-| `tecnologia-informacao/incqs-suporte.svg` | **Suporte** (Setor de Suporte) | Headset de atendimento técnico | `#edf5ef` / `#d4e7d9` / `#6ca078` / `#264e3a` |
-| `tecnologia-informacao/incqs-infraestrutura.svg` | **Infraestrutura** (Setor de Infraestrutura) | Rack de servidores empilhados com LEDs | `#edf5ef` / `#d4e7d9` / `#6ca078` / `#264e3a` |
+| `tecnologia-informacao/incqs-sgti.svg` | **SGTI** (Serviço de Gestão de TI) | Monitor com `<>` verde-sálvia, `/` âmbar + selo engrenagem azul-ardósia | `#e7f4ec` / `#bddbc8` / `#2d7a52` + `#d99526` + `#446b9c` / `#6b2f10` |
+| `tecnologia-informacao/incqs-desenvolvimento.svg` | **Desenvolvimento** (Setor de Desenvolvimento) | Janela com controles coloridos (terracota/âmbar/sálvia) + código `</>` petróleo/âmbar | `#e7f4ec` / `#bddbc8` / `#2c848a` + `#d99526` + `#cf614b` + `#4f9468` / `#6b2f10` |
+| `tecnologia-informacao/incqs-suporte.svg` | **Suporte** (Setor de Suporte) | Headset com fones sálvia/azul-ardósia + microfone âmbar | `#e6f3f4` / `#b9dce0` / `#529e70` + `#446b9c` + `#f5b83d` / `#6b2f10` |
+| `tecnologia-informacao/incqs-infraestrutura.svg` | **Infraestrutura** (Setor de Infraestrutura) | Rack de servidores com LEDs sálvia, âmbar e petróleo | `#eaf0f7` / `#c2d2e8` / `#4f9468` + `#f5b83d` + `#2c848a` / `#6b2f10` |
 
 ### Tema: `manutencao-operacoes`
 | Arquivo | Uso / Entidade | Conceito Visual | Paleta (Fundo / Borda / Primária / Traço) |
 | :--- | :--- | :--- | :--- |
-| `manutencao-operacoes/incqs-manutencao.svg` | **Manutenção** (Setor de Manutenção) | Engrenagem + chave inglesa | `#fef3c7` / `#f3d69b` / `#d97706` / `#76320d` |
-| `manutencao-operacoes/incqs-monitoramento.svg` | **Monitoramento** (Setor de Monitoramento) | Tela com onda/pulso de telemetria | `#fef3c7` / `#f3d69b` / `#d97706` / `#76320d` |
+| `manutencao-operacoes/incqs-manutencao.svg` | **Manutenção** (Setor de Manutenção) | Engrenagem petróleo + chave âmbar com pino terracota sobre pastel suavizado | `#f7eddf` / `#e5ccaa` / `#f5b83d` + `#2c848a` + `#cf614b` / `#6b2f10` |
+| `manutencao-operacoes/incqs-monitoramento.svg` | **Monitoramento** (Setor de Monitoramento) | Tela com pulso de telemetria sálvia e pico terracota sobre pastel suavizado | `#f7eddf` / `#e5ccaa` / `#4f9468` + `#cf614b` / `#6b2f10` |
 
 ---
 
@@ -62,9 +62,10 @@ Para que novos ícones de formulários e categorias mantenham **100% de harmonia
    ```xml
    <rect x="6" y="6" width="88" height="88" rx="22" fill="<FUNDO_PASTEL>" stroke="<BORDA_PASTEL>" stroke-width="2"/>
    ```
-3. **Sistemas de cor suportados (ambos coerentes com a identidade visual INCQS):**
-   - **Categorias / Entidades (monocromático por Entidade):** usa as 4 cores oficiais da Entidade (`--tblr-body-bg` no fundo do badge, tom pastel intermediário na borda, `--tblr-primary` no acento e `--tblr-body-color` no traço).
-   - **Formulários internos de uma Entidade (padrão editorial multicolorido harmonizado — preferido pelo INCQS):** cada formulário recebe uma cor temática distinta da **paleta multicolorida editorial INCQS** (mesma família de 10 cores dos gráficos do Dashboard: Âmbar `#d99526`/`#f5b83d`, Petróleo `#2c848a`, Terracota `#cf614b`, Verde-Sálvia `#4f9468`, Violeta `#8266ad`, Rosa-Antigo `#c96b88`, Azul-Ardósia `#446b9c`, Ocre `#e8b878`) com fundo pastel suave da própria cor do ícone, mantendo o **traço estrutural unificado da Entidade** (ex.: `#6b2f10` na CRA, espessura `2.2` a `3.0`, `stroke-linecap="round"`, `stroke-linejoin="round"`) e `#ffffff` nos elementos de primeiro plano.
+3. **Sistema unificado de cores INCQS (padrão editorial multicolorido harmonizado — adotado em TODOS os 19 ícones de Entidades, Categorias e Formulários):**
+   - **Traço estrutural único (`stroke="#6b2f10"`):** garante coesão visual imediata entre todos os cards na mesma tela (evitando ícones com traços de cores desconexas entre si), espessura `2.2` a `3.0`, com `stroke-linecap="round"` e `stroke-linejoin="round"`.
+   - **Fundo do badge (`fill` / `stroke`):** pastel suave e equilibrado na mesma luminosidade da cor protagonista do item (ex.: `#f9f0d9` âmbar, `#e6f3f4` petróleo, `#f9eae6` terracota, `#e7f4ec` sálvia, `#f0eaf8` lavanda, `#f7ecf1` rosa-antigo, `#eaf0f7` azul-ardósia, `#f7eddf` ocre — evitar fundos muito saturados como `#fef3c7`).
+   - **Preenchimentos multicoloridos (2 a 4 cores por ícone):** liderados pela cor da Entidade/Tema e combinados com cores complementares da **paleta editorial INCQS** (mesma família dos gráficos do Dashboard: Âmbar `#f5b83d`/`#d99526`, Petróleo `#2c848a`/`#469ca1`, Terracota `#cf614b`, Verde-Sálvia `#4f9468`/`#529e70`, Violeta `#8266ad`, Rosa-Antigo `#c96b88`, Azul-Ardósia `#446b9c`, Ocre `#e8b878`) + `#ffffff` no primeiro plano e selos circulares com contorno `#6b2f10` e símbolo branco interno.
 4. **Nomenclatura estrita:** `incqs-<slug-kebab-case>.svg` (apenas `[a-z0-9_.-]`, sem espaços nem acentos, para compatibilidade com a rota Symfony `/UI/Illustration/CustomIllustration/{id}`).
 5. **Validação obrigatória antes de publicar:**
    - Checar XML bem-formado com `python3 -c 'import xml.etree.ElementTree as ET; ET.parse("arquivo.svg")'`.
