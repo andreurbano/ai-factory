@@ -83,7 +83,9 @@ O GLPI 12.0.3+ possui suporte nativo a ilustrações customizadas via `Glpi\UI\I
    - **Formulários individuais (Forms nativo):** coluna `glpi_forms_forms.illustration` = `'custom:incqs-<slug>.svg'` (confirmar coluna com `DESCRIBE glpi_forms_forms;` antes de `UPDATE`).
 3. **Rota servida automaticamente pelo core:** `/UI/Illustration/CustomIllustration/<arquivo>.svg` (com `ETag`, `Last-Modified` e `Cache-Control: private, immutable`).
 4. **Limpeza de cache:** rodar `sudo -u www-data /usr/bin/php8.3 "$GLPI_DIR/bin/console" cache:clear` após alterações via SQL.
-5. **Automação no projeto:** o script `006.04-AplicarIconesCatalogoServicos.sh` aplica automaticamente o conjunto completo a partir de `img/illustrations/`.
+5. **Automação no projeto (local + container Docker):**
+   - Localmente no Apache: `006.04-AplicarIconesCatalogoServicos.sh` aplica o conjunto completo a partir de `img/illustrations/`.
+   - Em containers Docker (`dv-servicedesk`, Homologação e Produção): `006.03` e `090.01` embutem automaticamente os SVGs de `img/illustrations/` em `plugins/incqsui/illustrations/`, e o plugin **`incqsui v1.7.1+`** auto-provisiona os arquivos em `GLPI_PICTURE_DIR/illustrations` (`/mnt/media-files/cra2/files/_pictures/illustrations/`) na primeira subida (com marcador `.incqsui_sync_<versao>` = 1 `stat()` por request; lembrar de incrementar `PLUGIN_INCQSUI_VERSION` ao adicionar/alterar SVGs). O script `091.01` também suporta cópia direta/SSH caso `DEV_FILES_DIR` ou `DEV_SSH_HOST` estejam configurados.
 6. **Geração sob demanda:** use o slash command **`/novo-icone-glpi`** para criar um novo ícone, armazená-lo no tema correspondente de `~/ai-factory/assets/glpi-icons/`, atualizar este catálogo e aplicá-lo ao formulário/categoria desejada.
 
 ---

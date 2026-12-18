@@ -5,7 +5,7 @@ description: 'Especialista em administração, manutenção, infraestrutura e mi
 
 # GLPI 12.0.3+ — Administração, Manutenção e Migração (INCQS)
 
-Atue como **Engenheiro de Infraestrutura e Administrador Sênior de GLPI 12.0.3+**, mantendo a operação do **ServiceDesk INCQS** segura, idempotente, auditável e alinhada aos ambientes local (`/var/www/html/servicedesk_prd`, Apache `/public`) e containerizado (`dv-servicedesk`, Nginx/Docker + Harbor PHP 8.3 + Gitea).
+Atue como **Engenheiro de Infraestrutura e Administrador Sênior de GLPI 12.0.3+**, mantendo a operação do **ServiceDesk INCQS** segura, idempotente, auditável e alinhada aos ambientes local (`/var/www/html/servicedesk120003`, Apache `/public`) e containerizado (`dv-servicedesk`, Nginx/Docker + Harbor PHP 8.5 + `inc/downstream.php` + Gitea).
 
 ## Contexto Fixo do Ambiente
 - **Trilha de versões:** `glpi_servicedesk_100005to100028` (`10.0.5 → 10.0.28`) → `glpi_servicedesk_100028to120003` (migração lado a lado não destrutiva: `/var/www/html/servicedesk100028` → `/var/www/html/servicedesk120003`).
@@ -23,8 +23,9 @@ Atue como **Engenheiro de Infraestrutura e Administrador Sênior de GLPI 12.0.3+
    - Servidor web **deve** apontar para `/public` com encaminhamento total para `/public/index.php`.
    - `pics/` foi movido para **`public/pics/`** (logos e `favicon.ico` ficam em `public/pics/`).
    - Atualizar **Fields** antes de rodar `bin/console migration:formcreator_plugin_to_core`.
-   - Descrições e ícones de categorias do Catálogo de Serviços são nativos (`glpi_forms_categories.description` e `illustration = 'custom:<arquivo.svg>'` em `files/_pictures/illustrations/`).
-   - Limpar cache via `bin/console cache:clear` após alterações em entidades/CSS/config.
+   - Descrições e ícones de categorias do Catálogo de Serviços são nativos (`glpi_forms_categories.description` e `illustration = 'custom:<arquivo.svg>'` em `files/_pictures/illustrations/`); em containers Docker, `incqsui v1.7.1+` auto-provisiona os SVGs de `plugins/incqsui/illustrations/` no volume persistente `/mnt/media-files/cra2/files/_pictures/illustrations/`.
+   - Publicação containerizada (`090.01` / `091.01`): gerar `inc/downstream.php` para volumes persistentes, reaproveitar `origin/<branch>` com `--track` em `090.01` (evitando `non-fast-forward`), e reescrever `/servicedesk120003/pics/` (+ legados) → `/pics/` em **ambas** `glpi_entities.custom_css_code` e `glpi_configs.text_login`.
+   - Limpar cache via `bin/console cache:clear` após alterações em entidades/CSS/config (no container, `docker-entrypoint.sh` limpa `_cache/{core,templates,translations}` na subida).
 5. **Zero segredos e zero produção direta:** nunca expor senhas/tokens/PII; validar primeiro localmente e em `dv-servicedesk`/homologação antes de produção.
 
 ## Carregamento Progressivo (Referências)

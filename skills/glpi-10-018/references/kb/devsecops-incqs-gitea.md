@@ -6,7 +6,7 @@ Convenções de versionamento, branches e publicação para desenvolvimento/homo
 
 - **Servidor Git institucional:** `https://gitea.incqs.fiocruz.br/incqs/`
 - **Autenticação HTTPS local:** `credential.helper store` configurado no Git; em automações/scripts usar `GIT_TERMINAL_PROMPT=0 git push` para evitar travamento em prompt interativo.
-- **Proteção de segredos:** nunca commitar arquivos de credenciais (`000-config.sh` com senhas, `config-desenvolvimento.sh`, `config-homologacao.sh`) nem backups (`.sql`, `backups/`, `logs/`). Versionar apenas modelos `.example` sem senhas.
+- **Proteção de segredos:** nunca commitar arquivos de credenciais (`000-config.sh` com senhas, `000.02-CredenciaisLocais.sh`, `000.02-CredenciaisDesenvolvimento.sh`, `config-desenvolvimento.sh`, `config-homologacao.sh`) nem backups (`.sql`, `backups/`, `logs/`). Versionar apenas modelos `.example` sem senhas.
 
 ## Padrão de Branches Temporárias (DevSecOps INCQS)
 
@@ -17,16 +17,33 @@ Convenções de versionamento, branches e publicação para desenvolvimento/homo
   - `hotfix/*` — correções emergenciais em produção
 - Commits lógicos, descritivos e em **português do Brasil**, integrados via Pull Request.
 
-## Publicação para Ambiente de Desenvolvimento (Scripts `090` e `091`)
+## Publicação para Ambiente de Desenvolvimento — Legado GLPI 10 (`090` / `091`)
 
-1. **`090-clonar_atualizar_repo_gitea.sh` (Código):**
+1. **`090-clonar_atualizar_repo_gitea.sh` (Código 10.0.28):**
    - Reclona `gitea.incqs.fiocruz.br/incqs/servicedesk.git`, sincroniza o GLPI 10.0.28 gerado localmente preservando arquivos de infraestrutura do container e ignorando `config/` e `files/`.
    - Cria branch temporária no padrão DevSecOps, realiza commits lógicos e envia para `origin`.
-2. **`091-atualizar_bd_desenvolvimento.sh` (Banco de Dados):**
+2. **`091-atualizar_bd_desenvolvimento.sh` (Banco de Dados 10.0.28):**
    - Lê credenciais de `config-desenvolvimento.sh` (criado a partir de `config-desenvolvimento.sh.example`, ignorado no `.gitignore`).
    - Faz backup preventivo do banco destino (`dv-servicedesk` em `dv-db-lnx-v1.incqs.rj:3346`) em `backups/`.
    - Gera dump consistente (`utf8mb4`, `--single-transaction`, routines, triggers) do banco local `servicedesk_prd` e importa no destino.
    - Aplica ajustes pós-importação para ambiente containerizado (docroot `/`): reescreve `/servicedesk_prd/pics/` → `/pics/` em `glpi_entities.custom_css_code` e opcionalmente atualiza `url_base` / `url_base_api` (`DEV_URL_BASE`).
+
+## Publicação para Ambiente de Desenvolvimento — GLPI 12.0.3+ (`090.01` / `091.01`)
+
+Projeto versionado em `https://gitea.incqs.fiocruz.br/incqs/glpi_servicedesk_100028to120003.git` (publicando código em `incqs/servicedesk.git`):
+
+1. **`090.01-ClonarAtualizarRepoGitea.sh` (Código GLPI 12.0.3 + `inc/downstream.php`):**
+   - Substitui 100% do código legado GLPI 10 pelo GLPI `12.0.3` (de `/var/www/html/servicedesk120003`) via `rsync --delete`, preservando intacta a infraestrutura Docker/CI (`.gitea`, `Dockerfile` PHP 8.5, `.dockerignore`, `docker-entrypoint.sh`, `nginx/`, `README.md`) e ignorando `config/` e `files/`.
+   - Gera `inc/downstream.php` oficial apontando `GLPI_CONFIG_DIR = '/mnt/media-files/cra2/config'`, `GLPI_VAR_DIR = '/mnt/media-files/cra2/files'` e `GLPI_AJAX_DASHBOARD = false` (sem editar core).
+   - Sincroniza `plugins/incqsui/` + os 19 SVGs embutidos (`plugins/incqsui/illustrations/`).
+   - **Idempotência de branch DevSecOps:** verifica `refs/remotes/origin/$GITEA_BRANCH` e faz `git switch -c "$GITEA_BRANCH" --track "origin/$GITEA_BRANCH"` (ou `git pull --ff-only` se local), evitando rejeição `non-fast-forward` em reexecuções com `RECLONAR_DO_ZERO=1`.
+   - Bloqueia push direto em `main`/`staging`/`production`, valida ausência de segredos, `.git` aninhados e alterações em arquivos de infra protegidos.
+2. **`091.01-AtualizarBdDesenvolvimento.sh` (Banco `dv-servicedesk` + Processos 1 e 2):**
+   - Lê credenciais de `000.02-CredenciaisDesenvolvimento.sh` (modelo em `.example`, com fallback para `config-desenvolvimento.sh` ou `DEV_CONFIG_FILE`).
+   - Gera backup preventivo de `dv-servicedesk` em `backups/sql/`, exporta `servicedesk120003` (`utf8mb4`, removendo `DEFINER=...`), limpa views/tabelas no destino e importa.
+   - **Processo 1 (docroot `/` Nginx):** reescreve todos os prefixos locais (`/servicedesk120003/pics/`, `/servicedesk100028/pics/`, `/servicedesk_prd/pics/` e caminhos relativos/legados) → `/pics/` em **`glpi_entities.custom_css_code`** e **`glpi_configs.text_login`**, atualiza `url_base`/`url_base_api` (`DEV_URL_BASE`) e falha se restar qualquer ocorrência local.
+   - **Processo 2 (19 ícones SVG):** copia `img/illustrations/incqs-*.svg` para `${DEV_FILES_DIR}/_pictures/illustrations/` quando montado localmente ou via SSH (`DEV_SSH_HOST`); em containers sem acesso direto ao volume, o próprio plugin **`incqsui v1.7.1+`** auto-provisiona os 19 SVGs no volume `/mnt/media-files/cra2/files/_pictures/illustrations/` na primeira inicialização (aproveitando `chown appuser:appgroup` / `chmod 775` e limpeza de `_cache/{core,templates,translations}` executados pelo `docker-entrypoint.sh`).
+   - Suporta `DRY_RUN=1` (valida conectividade sem alterar nada) e `SOMENTE_AJUSTES_POS=1` (executa apenas Processos 1 e 2 + validações GLPI 12).
 
 ## Publicação de Plugins Próprios (GLPI 12.0.3+) no Fluxo DevSecOps INCQS
 

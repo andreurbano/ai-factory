@@ -14,7 +14,7 @@ Criar um novo script `.sh` de operação, migração ou customização do GLPI s
    - `set -Eeuo pipefail`, suporte a `DRY_RUN=1` e `DEBUG=1`, `clear 2>/dev/null || true` e `trap` de erro/limpeza.
    - **Idempotência total:** resolver IDs por nome/`completename`; reexecução não pode duplicar registros nem falhar.
    - **PHP CLI nativo do GLPI** (`php8.3` no GLPI 12+; `php8.1` no 10.x): arquivos `mktemp /tmp/glpi_*.php` com `chmod 644` antes de `sudo -u www-data` e remoção no `trap EXIT`.
-   - **Específicos do GLPI 12.0.3+:** usar `plugin:resume_execution` antes de comandos de plugin pós-`db:update`, respeitar `/public` obrigatório e usar módulo nativo **Forms** (nunca Formcreator 2.x).
+   - **Específicos do GLPI 12.0.3+:** usar `plugin:resume_execution` antes de comandos de plugin pós-`db:update`, respeitar `/public` obrigatório e usar módulo nativo **Forms** (nunca Formcreator 2.x). Em scripts de publicação Gitea (`090.*`), verificar `refs/remotes/origin/<branch>` com `--track` (evitando `non-fast-forward` em reexecuções) e gerar `inc/downstream.php` sem tocar no core; em scripts de banco dev (`091.*`), reescrever prefixos locais (`/servicedesk120003/pics/`, etc.) → `/pics/` em **ambas** `glpi_entities.custom_css_code` e `glpi_configs.text_login`.
    - Nunca modificar código core do GLPI; nunca gravar senhas em claro no script (usar `MYSQL_PWD` e arquivos `*.example`).
 4. Valide o script com `bash -n <script>.sh`, `chmod +x <script>.sh` e, quando aplicável, `DRY_RUN=1 bash <script>.sh`.
 5. Atualize o orquestrador (`000.00-ExecutarTodosScripts.sh` ou `executar_todos.sh`), o `README.md` do projeto e, havendo nova convenção, a KB em `~/ai-factory/knowledge-base/`.

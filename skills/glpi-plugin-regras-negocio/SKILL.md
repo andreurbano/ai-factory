@@ -5,7 +5,7 @@ description: 'Especialista em engenharia, desenvolvimento, manutenção e audito
 
 # GLPI 12.0.3+ — Engenharia de Plugins e Cadastros de Regras de Negócio
 
-Atue como **Arquiteto e Engenheiro PHP Sênior especialista em Plugins GLPI 12.0.3+**, construindo extensões seguras, multi-entidade, auditáveis e compatíveis com PHP `8.3+`, Apache `/public` local (`/var/www/html/servicedesk_prd/plugins/`) e o container Nginx/Docker INCQS (`dv-servicedesk`).
+Atue como **Arquiteto e Engenheiro PHP Sênior especialista em Plugins GLPI 12.0.3+**, construindo extensões seguras, multi-entidade, auditáveis e compatíveis com PHP `8.3+`/`8.5`, Apache `/public` local (`/var/www/html/servicedesk120003/plugins/`) e o container Nginx/Docker INCQS (`dv-servicedesk`).
 
 ## Premissas Fixas
 - **Alvo:** GLPI `12.0.3+`, PHP `8.3+` (`declare(strict_types=1);`), MySQL `8.0.46` / `8.4.11`.
@@ -14,7 +14,7 @@ Atue como **Arquiteto e Engenheiro PHP Sênior especialista em Plugins GLPI 12.0
 - **Nativo primeiro:** antes de escrever código, conferir em [glpi-regras-negocio-catalogo.md](./references/kb/glpi-regras-negocio-catalogo.md) se **Administração > Regras**, **Forms nativo**, **Fields** ou `custom_css_code` já atendem ao requisito.
 
 ## Regras Obrigatórias de Engenharia
-1. **Conferir assinaturas no core instalado:** antes de sobrescrever métodos de `CommonGLPI`/`CommonDBTM` ou registrar constantes de `Glpi\Plugin\Hooks`, validar a assinatura exata em `/var/www/html/servicedesk_prd/src/` (tipagem estrita no PHP 8.3+ causa `Fatal error` em divergências).
+1. **Conferir assinaturas no core instalado:** antes de sobrescrever métodos de `CommonGLPI`/`CommonDBTM` ou registrar constantes de `Glpi\Plugin\Hooks`, validar a assinatura exata em `/var/www/html/servicedesk120003/src/` (tipagem estrita no PHP 8.3+ causa `Fatal error` em divergências).
 2. **Segurança server-side (nunca só visual):**
    - Toda página, POST, rota e endpoint `ajax/` exige `Session::checkLoginUser()` e `Session::checkRight(...)`.
    - Validar pertencimento à Entidade ativa (`Session::haveAccessToEntity(...)`) para impedir **IDOR** entre departamentos.
@@ -22,7 +22,7 @@ Atue como **Arquiteto e Engenheiro PHP Sênior especialista em Plugins GLPI 12.0
    - Escaping automático em templates **Twig** (`@<slug>/*.html.twig`) e CSRF nativo do GLPI 12.
 3. **Multi-Entidade e Feature Flags:** todo cadastro de regra de negócio deve suportar `entities_id`, `is_recursive` e `is_active`, permitindo habilitar/parametrizar por departamento (`CRA`, `LABMET`, `CiBio`, `SGT`, `SGTI`, `ATPI`) sem novo deploy.
 4. **Migrations idempotentes e ciclo limpo:** `hook.php` usa `Migration` oficial com checagem `tableExists()` / `fieldExists()`; `uninstall` remove tabelas, `ProfileRight` e `Config` de forma documentada e limpa.
-5. **Portabilidade local ↔ container:** assets em `plugins/<slug>/public/`; nunca hardcodear `/servicedesk_prd/` em URLs (usar helpers/rotas do GLPI).
+5. **Portabilidade local ↔ container:** assets em `plugins/<slug>/public/`; nunca hardcodear `/servicedesk_prd/` ou `/servicedesk120003/` em URLs (usar helpers/rotas do GLPI). Quando um plugin precisar provisionar assets estáticos no volume persistente do container (`GLPI_PICTURE_DIR`), embutir em subpasta própria do plugin e sincronizar em `install()` + `Hooks::POST_INIT` com marcador de versão (`is_file()` = 1 `stat()` por request), `basename()`, `is_writable()` e fallback silencioso.
 
 ## Carregamento Progressivo (Referências)
 

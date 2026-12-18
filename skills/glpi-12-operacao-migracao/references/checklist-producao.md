@@ -16,7 +16,9 @@
 
 ## 2. Checklist para Promoção (Dev → Homologação → Produção)
 - [ ] Backup consistente do banco (`mysqldump --single-transaction`) + arquivos (`config/`, `files/`, `plugins/`) validado com SHA-256.
-- [ ] Ensaio completo aprovado localmente e em `dv-servicedesk` (Docker + Nginx `/public` + PHP 8.3 + MySQL 8.4).
+- [ ] Ensaio completo aprovado localmente e em `dv-servicedesk` (Docker + Nginx `/public` + PHP 8.5 + MySQL 8.4 + `inc/downstream.php` apontando `/mnt/media-files/cra2/{config,files}`).
+- [ ] `091.01-AtualizarBdDesenvolvimento.sh` executado/validado com 0 ocorrências de prefixos locais (`/servicedesk120003/pics/`, `/servicedesk_prd/pics/`) em `glpi_entities.custom_css_code` e `glpi_configs.text_login`.
+- [ ] 19 ícones SVG sincronizados/auto-provisionados em `/mnt/media-files/cra2/files/_pictures/illustrations/` (via `incqsui v1.7.1+` ou `091.01`).
 - [ ] `bin/console system:check_requirements`, `database:check_schema_integrity` e `system:status` sem falhas críticas.
 - [ ] Execução de plugins retomada (`plugin:resume_execution`), Fields `1.25.1+` ativo e formulários nativos em **Administração > Forms** validados.
 - [ ] Roteamento `/public/index.php` validado (sem página `The web server seems to be misconfigured`) e sem exposição de `config/` ou `files/`.
