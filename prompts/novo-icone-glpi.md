@@ -24,7 +24,7 @@ Reutilizar ou criar novos **ícones SVG vetoriais (`100×100`)** coerentes com a
    - Nome em `kebab-case` sem acentos: `incqs-<slug>.svg`.
    - Zero `<script>`, zero links externos, zero fontes embutidas.
 4. **Validar e armazenar em dois lugares:**
-   - Validar XML bem-formado com `python3 -c 'import xml.etree.ElementTree as ET; ET.parse("arquivo.svg")'`.
+   - Validar XML bem-formado com `python3 -c 'import xml.etree.ElementTree as ET; ET.parse("arquivo.svg")'` e, quando o ícone tiver geometria complexa/isométrica ou for inspirado em imagem/logo institucional (ex.: prédio radial do INCQS), renderizar uma prévia raster temporária para inspecionar simetria, margens e contraste antes de finalizar.
    - Salvar no banco central por tema em `~/ai-factory/assets/glpi-icons/<tema>/incqs-<slug>.svg`, registrar na tabela de `~/ai-factory/knowledge-base/glpi-banco-icones-imagens.md` e rodar `cd ~/ai-factory && ./setup.sh`.
    - Copiar para `img/illustrations/incqs-<slug>.svg` no projeto GLPI ativo, atualizar `006.04-AplicarIconesCatalogoServicos.sh` e incrementar `PLUGIN_INCQSUI_VERSION` em `plugins/incqsui/setup.php` (os scripts `006.03` e `090.01` embutem automaticamente `img/illustrations/incqs-*.svg` em `plugins/incqsui/illustrations/` para auto-provisionamento no volume persistente `/mnt/media-files/cra2/files/_pictures/illustrations/` do container Docker).
 5. **Entregar comandos de aplicação no GLPI 12:**

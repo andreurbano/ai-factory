@@ -33,7 +33,7 @@ Todos os ícones abaixo estão versionados em `~/ai-factory/assets/glpi-icons/<t
 ### Tema: `institucional-pessoas`
 | Arquivo | Uso / Entidade | Conceito Visual | Paleta (Fundo / Borda / Primária / Traço) |
 | :--- | :--- | :--- | :--- |
-| `institucional-pessoas/incqs-incqs.svg` | **INCQS** (Categoria Raiz Institucional) | Fachada institucional com frontão âmbar, colunas petróleo e porta terracota | `#f9f0d9` / `#ead39e` / `#f5b83d` + `#2c848a` + `#cf614b` / `#6b2f10` |
+| `institucional-pessoas/incqs-incqs.svg` | **INCQS** (Instituto Nacional de Controle de Qualidade de Saúde) | Prédio radial octogonal 3D do INCQS (núcleo octogonal, 6 alas simétricas + pavilhão traseiro), coberturas brancas com platibanda laranja `#e07b10` e paredes 3D em tons creme/pedra | `#f9f0d9` / `#ead39e` / `#e07b10` + `#ffffff` + `#e7decb` / `#6b2f10` |
 | `institucional-pessoas/incqs-sgt.svg` | **SGT** (Serviço de Gestão do Trabalho) | Equipe multicolorida (petróleo, violeta central com crachá âmbar, e âmbar) | `#f0eaf8` / `#d3c4ea` / `#8266ad` + `#5daeb3` + `#f5b83d` / `#6b2f10` |
 | `institucional-pessoas/incqs-cra-usuario-unidade.svg` | **CRA — Usuário e Unidade** (Criação/Inativação/Reset) | Crachá azul-ardósia + detalhe rosa-antigo + selo chave âmbar | `#eaf0f7` / `#c2d2e8` / `#527bb3` + `#c96b88` + `#d99526` / `#6b2f10` |
 
