@@ -107,3 +107,9 @@ No **GLPI 12.0.3+**, os assets estáticos de `pics/` ficam obrigatoriamente em *
 | `public/pics/logos/logo_incqs_menor_sgti_verde_1782px.png` | Logo da Entidade **SGTI** (`180×79`) |
 | `public/pics/logos/logo_incqs_menor_atpi_rosa_1782px.png` | Logo da Entidade **ATPI** (`180×79`) |
 | `public/pics/fiocruz/*` | Imagens complementares institucionais preservadas da 10.0.28 |
+
+### Asset Portátil Embutido no Plugin `incqsui` (`plugins/incqsui/public/img/`)
+
+| Asset no Plugin | Finalidade e Portabilidade |
+| :--- | :--- |
+| `plugins/incqsui/public/img/logo_incqs_service_desk_C_pequeno.png` | Cópia versionada (`891×505`, ~82 KB) referenciada via caminho relativo `url("../img/logo_incqs_service_desk_C_pequeno.png")` em `public/css/login-theme.css` (`Hooks::ADD_CSS_ANONYMOUS_PAGE`). Substitui automaticamente o logo preto padrão do GLPI em `/ReAuth/Prompt`, Tela de Login, Recuperação de senha e 2FA/TOTP sem depender de prefixo `/servicedesk120003/` nem `/pics/` (100% portátil entre Apache local e container Nginx Docker). |
