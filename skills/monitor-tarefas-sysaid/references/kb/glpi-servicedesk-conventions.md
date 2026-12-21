@@ -27,16 +27,17 @@ Pasta do workspace: `glpi_servicedesk_100005to100028`.
     na raiz `/` (porta `8080`), volumes persistentes em `/mnt/media-files/cra2`
     (`inc/based_config.php` aponta `GLPI_CONFIG_DIR` e `GLPI_VAR_DIR` para
     `/mnt/media-files/cra2/config` e `/mnt/media-files/cra2/files`).
-- **Local**: MySQL user `andre`, db `servicedesk_prd`.
-- **GLPI local**: `/var/www/html/servicedesk_prd` (`GLPI_DIR_LOCAL`).
+- **Local (instância isolada 10.0.28)**: MySQL user `andre`, db `servicedesk100028` (`NOME_DB_LOCAL`).
+- **GLPI local**: `/var/www/html/servicedesk100028` (`GLPI_DIR_LOCAL`) — isolado para coexistir lado a lado com o GLPI 12.0.3 em `/var/www/html/servicedesk120003` (e sem sobrescrever `/var/www/html/servicedesk_prd`).
 - **Arquivos produção (SFTP)**: `/mnt/WWW/cra2` (`GLPI_REMOTE_DIR`).
 - **Chave de criptografia**: `/mnt/FILES/cra2/config/glpicrypt.key`
-  (`GLPI_CRYPT_KEY_SOURCE`).
+  (`GLPI_CRYPT_KEY_SOURCE`), com fallback local em `004-upgrade_glpi.sh` para
+  `/var/www/html/servicedesk_prd_old_10.0.28/config/glpicrypt.key` e
+  `/var/www/html/servicedesk_prd/config/glpicrypt.key`.
 
 ## Segredos
 
-- Credenciais de produção/local ficam em `000-config.sh` (SENHA_SSH, SENHA_MYSQL,
-  SENHA_LOCAL). NÃO versionar/comitar senhas em claro.
+- Credenciais de produção/local ficam em `000-config.sh` (`chmod 600`, **não versionado** e listado no `.gitignore`), criado a partir do modelo versionado sem senhas **`000-config.sh.example`** (`cp -n 000-config.sh.example 000-config.sh && chmod 600 000-config.sh`).
 - Credenciais do banco de desenvolvimento (`DEV_DB_*`) e parâmetros do Gitea
   ficam em `config-desenvolvimento.sh` (`chmod 600`, ignorado no `.gitignore`),
   com modelo versionado sem senhas em `config-desenvolvimento.sh.example`.
@@ -48,11 +49,11 @@ Pasta do workspace: `glpi_servicedesk_100005to100028`.
 
 | Script | Função |
 |--------|--------|
-| `000-config.sh` | Variáveis globais + segredos |
-| `001-bkp_bd_servicedesk_prd.sh` | Backup produção: túnel SSH (sshpass) + mysqldump |
-| `002-restaura_bd_servicedesk_prd.sh` | Restaura o backup mais recente no `servicedesk_prd` local |
-| `003-sftp_download_glpi.sh` | lftp mirror: código `/mnt/WWW/cra2` + avatares `/mnt/FILES/cra2/files/_pictures` → local |
-| `004-upgrade_glpi.sh` | Upgrade: baixa GLPI, migra config/files/plugins, `bin/console db:update` |
+| `000-config.sh` / `000-config.sh.example` | Variáveis globais + segredos (`000-config.sh` ignorado no `.gitignore`, `chmod 600`; `.example` versionado sem senhas) |
+| `001-bkp_bd_servicedesk_prd.sh` | Backup produção: seleciona porta local livre para túnel SSH (`ExitOnForwardFailure=yes`, ControlMaster `-M -S`), executa `mysqldump` com `MYSQL_PWD` em `.tmp` e move atomicamente para `.sql` se não-vazio |
+| `002-restaura_bd_servicedesk_prd.sh` | Seleciona o backup `.sql` mais recente **não-vazio**, recria o banco local limpo em `utf8mb4` (`DROP DATABASE IF EXISTS` + `CREATE DATABASE`, via `RECRIAR_BANCO=1`) e restaura com `MYSQL_PWD` |
+| `003-sftp_download_glpi.sh` | lftp mirror: código (`GLPI_REMOTE_DIR`) + avatares `/mnt/FILES/cra2/files/_pictures` → `GLPI_DIR_LOCAL` (respeitando `GLPI_WEB_USER`) |
+| `004-upgrade_glpi.sh` | Upgrade `10.0.5 → 10.0.28`: baixa GLPI, ativa/desativa modo manutenção (`maintenance:enable`/`disable`), migra config/files/plugins/pics, testa `127.0.0.1`/`localhost` via PHP `mysqli`, gera `config/config_db.php` limpo preservando flags booleanas ativas (`chmod 640`), garante `glpicrypt.key` (`chmod 600`), executa `db:update` e reativa plugins |
 | `005-identidade_visual_login.sh` | Logo da tela de login (custom CSS da entidade raiz id 0) |
 | `006-cores_identidade_visual.sh` | Cores da identidade visual (custom CSS em todas as entidades; fundo do app e do login `#f4ebd7`) |
 | `007-logo_menu.sh` | Logo do menu/sidebar (URL absoluta `GLPI_ROOT_DOC`) |
@@ -89,14 +90,11 @@ Pasta do workspace: `glpi_servicedesk_100005to100028`.
 | `025.2-cria_categoria_atpi.sh` | Cria ou atualiza a categoria `ATPI` (`Categoria ATPI - Assistência Técnica de Projetos Institucionais`) como filha de `INCQS` no FormCreator (`knowbase=0`), grava `ancestors_cache`, invalida `sons_cache` do pai e da própria categoria e limpa `cache:clear` + `files/_cache/core` |
 | `025.3-cria_formularios_atpi.sh` | Clona os 7 formulários `FIOCRUZ > INCQS > LABMET` (`Formulário LABMET 1..7`) → `FIOCRUZ > INCQS > ATPI` via `PluginFormcreatorForm::duplicate`, renomeando para `Formulário ATPI 1..7` e aplicando categoria `INCQS > ATPI` (herdando descrição/cabeçalho do LABMET); resolve entidades/categoria por `completename`, executa PHP como `www-data` (`chmod 644`) e limpa cache |
 | `025.4-identidade_visual_atpi.sh` | Identidade visual própria da entidade `ATPI` (`FIOCRUZ > INCQS > ATPI`) em paleta pastel rosa-antigo/vinho-ameixa baseada no logo `img/logo_incqs_menor_atpi_rosa_1782px.png` (`180×79`): fundo `#f7eef2`, texto/menu `#7a284e`, primária/Enviar `#d07c96` (hover `#7a284e`), cards `#fcf7f9` com hover/foco `#f1dce4` + borda `#d07c96`, cabeçalho de seção `#eed3de`, ocultação de menus (`010`), logo recolhido e limpeza de cache |
-| `025.1-cria_entidade_sgt.sh` | Versão anterior de criação da entidade SGT (substituída pelo padrão `023.1`) |
-| `025.2-cria_categoria_sgt.sh` | Cria a categoria SGT (Serviço de Gestão do Trabalho) como filha de `INCQS` no FormCreator (`glpi_plugin_formcreator_categories`); knowbase nenhuma; idempotente por pai + nome; invalida `sons_cache` do pai |
-| `025.3-cria_formularios_sgt.sh` | Clona os 7 formulários CiBio → SGT via `PluginFormcreatorForm::duplicate` (mantém nomes `Formulario 1..7`; aplica categoria `INCQS > SGT`; idempotente por destino existente) |
 | `999-cria_categoria_formulario.sh` | Utilitário genérico (ex-`023`): cria categoria do FormCreator filha de `INCQS` (parametrizável; padrão `CiBio`); knowbase nenhuma; idempotente por pai + nome; invalida `sons_cache` do pai |
 | `999-clonar_formularios.sh` | Utilitário genérico (ex-`024`): clona formulários entre entidades via `PluginFormcreatorForm::duplicate` (parametrizável: origem/destino, SRC_NAMES/DST_NAMES, SET_CATEGORIA/SET_DESCRICAO/SET_CABECALHO) |
-| `090-clonar_atualizar_repo_gitea.sh` | Publicação no Gitea (Fluxo DevSecOps INCQS): remove e reclona do zero `https://gitea.incqs.fiocruz.br/incqs/servicedesk.git` em `/home/urbano/dev/sources/php/glpi/servicedesk`, cria branch temporária validada (`start/*`, `feature/*`, `bugfix/*`, `hotfix/*`; padrão `feature/glpi-10028-entidades-ad`), sincroniza `/var/www/html/servicedesk_prd` preservando infra de container e ignorando `config/` e `files/`, cria commits lógicos e faz push |
-| `091-atualizar_bd_desenvolvimento.sh` | Atualização do banco de desenvolvimento (`dv-servicedesk` em `dv-db-lnx-v1.incqs.rj:3346`, credenciais em `config-desenvolvimento.sh` não versionado): backup preventivo em `backups/`, dump `utf8mb4` do `servicedesk_prd`, limpeza de views/tabelas (sem `DROP DATABASE`), importação, reescrita `/servicedesk_prd/pics/` → `/pics/` no `custom_css_code` e validações finais |
-| `executar_todos.sh` | Executa a sequência de scripts em lote (lista `SCRIPTS` atualmente configurada de `001` até `025.4`, repassa `DRY_RUN`/`DEBUG`) |
+| `090-clonar_atualizar_repo_gitea.sh` | Publicação no Gitea (Fluxo DevSecOps INCQS): remove e reclona do zero `https://gitea.incqs.fiocruz.br/incqs/servicedesk.git` em `/home/urbano/dev/sources/php/glpi/servicedesk`, cria branch temporária validada (`start/*`, `feature/*`, `bugfix/*`, `hotfix/*`; padrão `feature/glpi-10028-entidades-ad`), sincroniza `GLPI_DIR_LOCAL` preservando infra de container e ignorando `config/` e `files/`, cria commits lógicos e faz push |
+| `091-atualizar_bd_desenvolvimento.sh` | Atualização do banco de desenvolvimento (`dv-servicedesk` em `dv-db-lnx-v1.incqs.rj:3346`, credenciais em `config-desenvolvimento.sh` não versionado): backup preventivo em `backups/`, dump `utf8mb4` de `NOME_DB_LOCAL`, limpeza de views/tabelas (sem `DROP DATABASE`), importação, reescrita dinâmica de `LOCAL_ROOT_DOC_PREFIX` (`/$(basename "$GLPI_DIR_LOCAL")/pics/`) → `/pics/` no `custom_css_code` e validações finais |
+| `executar_todos.sh` | Executa os **40 scripts** em lote (`001` até `025.4`, incluindo `008-favicon.sh`), valida existência de `000-config.sh`, usa `clear 2>/dev/null \|\| true` e repassa `DRY_RUN`/`DEBUG` (funciona em `DRY_RUN=1` mesmo em ambiente zerado ou sem `sudo`) |
 | `090-clonar_atualizar_repo_gitea.sh` | Publicação DevSecOps INCQS (código): reclona `gitea.incqs.fiocruz.br/incqs/servicedesk.git`, sincroniza o GLPI 10.0.28 local preservando infraestrutura de container e ignorando `config/` e `files/`, cria branch temporária (`feature/*`), commita e faz push |
 | `091-atualizar_bd_desenvolvimento.sh` | Publicação DevSecOps INCQS (banco): faz backup preventivo em `backups/`, gera dump `utf8mb4` do `servicedesk_prd`, importa no destino `dv-servicedesk` (`dv-db-lnx-v1.incqs.rj:3346`), reescreve `/servicedesk_prd/pics/` → `/pics/` no `custom_css_code` e opcionalmente atualiza `url_base`/`url_base_api` |
 | `config-desenvolvimento.sh.example` | Modelo versionado (sem senhas) para criar `config-desenvolvimento.sh` (ignorado no `.gitignore`) usado pelos scripts `090`/`091` |
@@ -120,8 +118,12 @@ Pasta do workspace: `glpi_servicedesk_100005to100028`.
 
 ## Gotchas
 
-- `003` usa `mirror --delete` (destrutivo no destino local) — atenção.
-- `004` exige `glpicrypt.key`; aborta sem ela.
+- `001` e porta `3307`: containers Docker locais podem ocupar a porta `3307`; sem `-o ExitOnForwardFailure=yes`, o `ssh -L` falha silenciosamente e o `mysqldump` conecta no MySQL errado (`Access denied ...@172.18.0.1`). O `001` agora detecta automaticamente porta livre (`3307..3507`), exige `ExitOnForwardFailure=yes`, fecha via ControlMaster no `trap EXIT` e grava dump atômico (`.tmp` → `.sql`).
+- `002` sem recriação do banco: importar dump `10.0.5` sobre um banco já migrado para `10.0.28` deixa tabelas órfãs de versões intermediárias. O `002` recria o banco limpo em `utf8mb4` (`RECRIAR_BANCO=1`) e ignora dumps de 0 bytes.
+- `003` usa `mirror --delete` (destrutivo no destino local) — sempre respeita `GLPI_DIR_LOCAL` (nunca hardcoded `/var/www/html/servicedesk_prd`).
+- `004` e `config_db.php`: o `config_db.php` vindo da produção (~2 KB) possui blocos comentados antes das propriedades ativas — nunca usar regex simples (pode alterar um comentário e deixar a propriedade ativa errada). O `004` inspeciona a classe `DB` via PHP para preservar apenas flags booleanas ativas, detecta `127.0.0.1` vs `localhost` via `mysqli`, gera um `config_db.php` limpo (`chmod 640`) e garante `glpicrypt.key` (`chmod 600`, com fallback local).
+- `004` e modo manutenção no GLPI 10: o comando CLI nativo é `maintenance:enable` / `maintenance:disable` (sem prefixo `glpi:`).
+- `DRY_RUN=1` em instância nova/sem `sudo`: todos os scripts `004`..`025.4` toleram ausência prévia de `$GLPI_DIR`, `pics/logos`, templates Twig ou banco/entidades ainda não criados em `DRY_RUN=1` (emitindo `[DRY_RUN] Aviso:`), e `021.3`..`025.3` também checam permissão de leitura em `config_db.php` e escrita em `files/_log` antes de acionar PHP sem `sudo`.
 - As convenções de perfis/grupos/ids da skill `glpi-10-018` são da **ajuda_harpya**
   e NÃO valem automaticamente aqui; conferir no BD `servicedesk` antes de
   reutilizar queries/customizações.
@@ -324,16 +326,17 @@ Cada entidade filha de `FIOCRUZ > INCQS` possui script `.4` próprio (gravando `
   sem atividade (criação ≥ cutoff, sem login, sem referências em
   tickets/problems/changes/groups/documents).
 
-## Idempotência dos blocos de custom CSS (scripts 005/006/007)
+## Idempotência dos blocos de custom CSS (scripts 005/006/007/009/010/014/018/019)
 
-- Cada script grava um bloco CSS delimitado por marcador de ABERTURA
-  (`/* Harpya-<nome>`) e FECHAMENTO (`/* /Harpya-<nome> */`), e re-execução
-  REMOVE o bloco anterior e insere o novo (não "pula").
+- **Todos** os scripts gravam blocos CSS delimitados por marcador de ABERTURA
+  (`/* Harpya-<nome>`) e FECHAMENTO (`/* /Harpya-<nome> */`), removendo apenas o
+  próprio bloco em reexecuções sem truncar blocos vizinhos.
 - Remoção robusta sem regex: `CONCAT(SUBSTRING_INDEX(css, '/* Harpya-<nome>', 1),
   SUBSTRING_INDEX(css, '/* /Harpya-<nome> */', -1))`.
-- Exceções: 005 (logo login, só entidade raiz, sempre o último bloco) usa
-  `REGEXP_REPLACE(css, '\\/\\* Harpya-login-logo[\\s\\S]*$', '')`; 007 (logo menu)
-  usa `LOCATE`/`SUBSTRING` até o próximo `/* Harpya-`.
+- `005` (`/* Harpya-login-logo` … `/* /Harpya-login-logo */`) e `007`
+  (`/* Harpya-logo-menu -` … `/* /Harpya-logo-menu */`, com espaço-hífen para
+  não colidir com `Harpya-logo-menu-cra/cibio/labmet/sgt/sgti/atpi`) possuem
+  migração automática de blocos legados sem marcador de fechamento.
 
 ## Cores da identidade visual (script 006)
 

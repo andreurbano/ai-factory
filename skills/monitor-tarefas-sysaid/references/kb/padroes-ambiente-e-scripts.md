@@ -30,8 +30,12 @@ Fonte única de convenções técnicas consolidadas nos projetos de automação 
 - **`clear` seguro em shells sem TTY (`TERM=dumb`):** usar sempre `clear 2>/dev/null || true`.
 - **Idempotência por nome/`completename`:** nunca usar IDs fixos; resolver entidades e categorias por `completename` ou `name`. Em `glpi_entities`, verificar existência antes do `INSERT` com `COALESCE(MAX(id) + 1, 1)` para evitar `ERROR 1062`.
 - **Arquivos PHP temporários (`mktemp`) + `sudo -u www-data`:** `mktemp` cria arquivos `0600` (`root:root`). Sempre executar `chmod 644 "$PHP_TMP"` (e `trap 'rm -f "$PHP_TMP"' EXIT`) antes de rodar `sudo -u "$WEB_USER" -E php "$PHP_TMP"`.
-- **Segredos:** jamais versionar senhas em claro (`000-config.sh`, `000.02-CredenciaisLocais.sh`, `config-homologacao.sh`, `config-desenvolvimento.sh`). Versionar apenas arquivos `*.example` com placeholders e manter os reais no `.gitignore`.
-- **Validação obrigatória:** rodar `bash -n <script>.sh` e `DRY_RUN=1 bash <script>.sh` antes de concluir.
+- **Segredos:** jamais versionar senhas em claro (`000-config.sh`, `000.02-CredenciaisLocais.sh`, `config-homologacao.sh`, `config-desenvolvimento.sh`). Versionar apenas arquivos `*.example` com placeholders, manter os reais no `.gitignore` com `chmod 600` e passar senhas MySQL via `MYSQL_PWD`.
+- **Túnel SSH e dumps (`mysqldump`):** nunca assumir porta local fixa livre (ex.: `3307` pode estar ocupada por Docker); detectar porta livre dinamicamente, exigir `-o ExitOnForwardFailure=yes`, gerenciar fechamento via ControlMaster (`-M -S`) no `trap EXIT` e gravar dump atômico (`.tmp` → `.sql`). Na restauração, ignorar arquivos `.sql` de 0 bytes e recriar o banco limpo em `utf8mb4` quando apropriado.
+- **Manipulação de `config/config_db.php`:** evitar regex sobre arquivos potencialmente cheios de blocos comentados; carregar a classe `DB` via PHP para preservar apenas flags booleanas ativas, validar conexão `mysqli` (`127.0.0.1` vs `localhost`), gerar arquivo limpo (`chmod 640`) e manter `glpicrypt.key` em `chmod 600`.
+- **Blocos CSS idempotentes:** sempre usar marcador de abertura **e** fechamento (`/* Harpya-<nome> -` … `/* /Harpya-<nome> */`) com prefixo sem ambiguidade de substring entre blocos base e blocos por entidade.
+- **`DRY_RUN=1` resiliente:** tolerar ausência prévia de diretórios/bancos/templates criados por etapas anteriores (emitindo `[DRY_RUN] Aviso:`) e falta de permissão em `config_db.php`/`files/_log` quando executado sem `sudo`.
+- **Validação obrigatória:** rodar `bash -n <script>.sh`, garantir `chmod +x` nos scripts executáveis e testar `DRY_RUN=1 bash <script>.sh` antes de concluir.
 
 ## Regras Adicionais — GLPI 12.0.3+ (PHP 8.3+)
 

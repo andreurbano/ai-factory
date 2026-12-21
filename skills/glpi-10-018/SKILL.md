@@ -14,12 +14,14 @@ com base de conhecimento sincronizada a partir de `~/ai-factory/knowledge-base/`
 
 1. **glpi_ajudaharpya_009010to100018** — GLPI 9.0.10 → 10.0.18 (detalhes em
    [Convenções ajuda_harpya](./references/kb/glpi-ajudaharpya-conventions.md)).
-2. **glpi_servicedesk_100005to100028** — GLPI 10.0.05 → 10.0.28
-   (`004-upgrade_glpi.sh`), incluindo o padrão modular por entidade
-   (`.1` entidade → `.2` categoria → `.3` formulários → `.4` identidade visual
-   própria em paleta pastel) para **LABMET (`021.x`)**, **CiBio (`022.x`)**,
-   **SGT (`023.x`)**, **SGTI (`024.x`)** e **ATPI (`025.x`)**, além da publicação
-   DevSecOps INCQS (`090`/`091`). Detalhes em
+2. **glpi_servicedesk_100005to100028** — GLPI 10.0.05 → 10.0.28 em instância
+   local isolada (`/var/www/html/servicedesk100028`, BD `servicedesk100028`,
+   `000-config.sh.example` + `.gitignore`, lote de 40 scripts `001`..`025.4`
+   incluindo `008-favicon.sh`), com padrão modular por entidade (`.1` entidade →
+   `.2` categoria → `.3` formulários → `.4` identidade visual em paleta pastel)
+   para **LABMET (`021.x`)**, **CiBio (`022.x`)**, **SGT (`023.x`)**,
+   **SGTI (`024.x`)** e **ATPI (`025.x`)**, além da publicação DevSecOps INCQS
+   (`090`/`091`). Detalhes em
    [Convenções GLPI servicedesk](./references/kb/glpi-servicedesk-conventions.md).
    As convenções de perfis/grupos/ids da ajuda_harpya **NÃO** valem
    automaticamente para o servicedesk — conferir no BD antes de reutilizar.
@@ -60,12 +62,14 @@ com base de conhecimento sincronizada a partir de `~/ai-factory/knowledge-base/`
    `sudo -u www-data php bin/console cache:clear` e `sudo rm -rf files/_cache/core`
    (sem `|| true`). Para CSS, verificar com `curl`; para novas entidades,
    refazer login para atualizar `$_SESSION['glpiactiveentities']`.
-3. **Idempotência e portabilidade nos scripts**: resolver IDs por **NOME /
-   `completename`** (nunca id fixo), usar `INSERT ... SELECT ... WHERE NOT EXISTS`
-   / `ON DUPLICATE KEY UPDATE` (em `glpi_entities`, checar existência antes do
-   `INSERT` com `MAX(id)+1` para evitar `ERROR 1062`), usar `clear 2>/dev/null || true`,
-   e aplicar `chmod 644` em arquivos PHP temporários (`mktemp`) antes de chamar
-   `sudo -u www-data -E php`.
+3. **Idempotência, segurança e portabilidade nos scripts**: resolver IDs por
+   **NOME / `completename`** (nunca id fixo), usar marcadores CSS de abertura e
+   fechamento (`/* Harpya-... */` e `/* /Harpya-... */`), manter `000-config.sh`
+   e `config-desenvolvimento.sh` fora do Git (`*.example` + `.gitignore` +
+   `chmod 600`), usar `clear 2>/dev/null || true`, `MYSQL_PWD`, `chmod 644` em
+   arquivos PHP `mktemp` antes de `sudo -u www-data -E php`, porta livre +
+   `ExitOnForwardFailure=yes` em túneis SSH (`001`) e geração limpa de
+   `config_db.php` via PHP (`004`, `chmod 640`, `glpicrypt.key` `chmod 600`).
 4. **Mudança de direito/perfil/entidade exige novo login** do usuário para valer.
 5. **Perfil com `glpi_profiles.interface='helpdesk'`** não vê abas da interface
    central (ex.: aba Histórico), mesmo com o direito concedido.
