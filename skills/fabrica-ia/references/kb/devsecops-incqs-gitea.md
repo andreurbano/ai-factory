@@ -33,9 +33,10 @@ Convenções de versionamento, branches e publicação para desenvolvimento/homo
 Projeto versionado em `https://gitea.incqs.fiocruz.br/incqs/glpi_servicedesk_100028to120003.git` (publicando código em `incqs/servicedesk.git`):
 
 1. **`090.01-ClonarAtualizarRepoGitea.sh` (Código GLPI 12.0.3 + `inc/downstream.php`):**
-   - Substitui 100% do código legado GLPI 10 pelo GLPI `12.0.3` (de `/var/www/html/servicedesk120003`) via `rsync --delete`, preservando intacta a infraestrutura Docker/CI (`.gitea`, `Dockerfile` PHP 8.5, `.dockerignore`, `docker-entrypoint.sh`, `nginx/`, `README.md`) e ignorando `config/` e `files/`.
-   - Gera `inc/downstream.php` oficial apontando `GLPI_CONFIG_DIR = '/mnt/media-files/cra2/config'`, `GLPI_VAR_DIR = '/mnt/media-files/cra2/files'` e `GLPI_AJAX_DASHBOARD = false` (sem editar core).
-   - Sincroniza `plugins/incqsui/` + os 19 SVGs embutidos (`plugins/incqsui/illustrations/`).
+   - **Executar sempre sem `sudo`/`root`:** o script bloqueia `EUID == 0` para garantir uso de `~/.gitconfig` (autor correto) e `~/.git-credentials` (autenticação HTTPS no Gitea) sem deixar a pasta como `root:root`.
+   - Substitui 100% do código legado GLPI 10 pelo GLPI `12.0.3` (de `/var/www/html/servicedesk120003`) via `rsync --delete` (com `--exclude='.git'` e `--exclude='/inc/downstream.php'`), preservando intacta a infraestrutura Docker/CI (`.gitea`, `Dockerfile` PHP 8.5, `.dockerignore`, `docker-entrypoint.sh`, `nginx/`, `README.md`, `inc/downstream.php`) e ignorando `config/` e `files/`.
+   - Preserva `inc/downstream.php` existente em `origin/main` (incluindo `GLPI_TRUSTED_REVERSE_PROXIES = ['REMOTE_ADDR']` e `GLPI_REVERSE_PROXY_HEADERS = ['X-Forwarded-For', 'X-Forwarded-Proto']` do Nginx Proxy Manager) e gera o template completo (`GLPI_CONFIG_DIR`, `GLPI_VAR_DIR`, proxy reverso HTTPS e `GLPI_AJAX_DASHBOARD = false`) apenas caso o arquivo não exista.
+   - Sincroniza `plugins/fields`, `plugins/mreporting` (`1.11.1`) e `plugins/incqsui/` (`v1.9.0+`) + os 19 SVGs embutidos (`plugins/incqsui/illustrations/`).
    - **Idempotência de branch DevSecOps:** verifica `refs/remotes/origin/$GITEA_BRANCH` e faz `git switch -c "$GITEA_BRANCH" --track "origin/$GITEA_BRANCH"` (ou `git pull --ff-only` se local), evitando rejeição `non-fast-forward` em reexecuções com `RECLONAR_DO_ZERO=1`.
    - Bloqueia push direto em `main`/`staging`/`production`, valida ausência de segredos, `.git` aninhados e alterações em arquivos de infra protegidos.
 2. **`091.01-AtualizarBdDesenvolvimento.sh` (Banco `dv-servicedesk` + Processos 1 e 2):**
