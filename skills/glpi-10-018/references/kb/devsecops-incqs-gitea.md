@@ -39,7 +39,12 @@ Projeto versionado em `https://gitea.incqs.fiocruz.br/incqs/glpi_servicedesk_100
    - Sincroniza `plugins/fields`, `plugins/mreporting` (`1.11.1`) e `plugins/incqsui/` (`v1.9.0+`) + os 19 SVGs embutidos (`plugins/incqsui/illustrations/`).
    - **Idempotência de branch DevSecOps:** verifica `refs/remotes/origin/$GITEA_BRANCH` e faz `git switch -c "$GITEA_BRANCH" --track "origin/$GITEA_BRANCH"` (ou `git pull --ff-only` se local), evitando rejeição `non-fast-forward` em reexecuções com `RECLONAR_DO_ZERO=1`.
    - Bloqueia push direto em `main`/`staging`/`production`, valida ausência de segredos, `.git` aninhados e alterações em arquivos de infra protegidos.
-2. **`091.01-AtualizarBdDesenvolvimento.sh` (Banco `dv-servicedesk` + Processos 1 e 2):**
+2. **`090.02-PromoverBranchPullRequestGitea.sh` (Promoção controlada via Pull Request na API v1 do Gitea):**
+   - **Executa sem `sudo`/`root`** (`EUID != 0`), usando `GITEA_TOKEN` (opcional em `000.02-CredenciaisDesenvolvimento.sh`) ou `git credential fill` passado via arquivo temporário `0600` (`curl -K`, removido no `trap EXIT`, zero exposição em `ps`/logs).
+   - **Hierarquia estrita:** permite apenas `start/*|feature/*|bugfix/*|hotfix/* → main`, `main → staging` (padrão) e `staging → production`, bloqueando saltos inválidos (ex.: `main → production`).
+   - Faz `git fetch --prune origin`, lista commits pendentes e `diff --shortstat`, verifica idempotência via `GET /api/v1/repos/<owner>/<repo>/pulls?state=open` (evita PR duplicado) e cria o PR via `POST /api/v1/repos/<owner>/<repo>/pulls` sem nunca fazer merge automático.
+   - **Homologação (`main → staging`):** ao aprovar o PR, **NÃO marcar "Excluir Branch"** (`main` é branch principal protegida!); o merge dispara `.gitea/workflows/staging.yml` (Build Docker + **Scan Trivy `HIGH,CRITICAL`** com `--exit-code 1` + Push Harbor + Deploy no host de Homologação). Suporta `DRY_RUN=1` e `BRANCH_ORIGEM`/`BRANCH_DESTINO`.
+3. **`091.01-AtualizarBdDesenvolvimento.sh` (Banco `dv-servicedesk` + Processos 1 e 2):**
    - Lê credenciais de `000.02-CredenciaisDesenvolvimento.sh` (modelo em `.example`, com fallback para `config-desenvolvimento.sh` ou `DEV_CONFIG_FILE`).
    - Gera backup preventivo de `dv-servicedesk` em `backups/sql/`, exporta `servicedesk120003` (`utf8mb4`, removendo `DEFINER=...`), limpa views/tabelas no destino e importa.
    - **Processo 1 (docroot `/` Nginx):** reescreve todos os prefixos locais (`/servicedesk120003/pics/`, `/servicedesk100028/pics/`, `/servicedesk_prd/pics/` e caminhos relativos/legados) → `/pics/` em **`glpi_entities.custom_css_code`** e **`glpi_configs.text_login`**, atualiza `url_base`/`url_base_api` (`DEV_URL_BASE`) e falha se restar qualquer ocorrência local.
