@@ -215,4 +215,27 @@ Padrões validados no plugin `incqsui` (`1.7.0`) para evoluir a identidade visua
 5. **Redirecionamento pós-troca de perfil para `central` (`_redirected_from_profile_selector`):**
    - Ao selecionar um perfil da interface padrão (ex.: **Administrador**) no seletor do cabeçalho, `ChangeProfileController` retorna à URL anterior com `?_redirected_from_profile_selector=true`. Interceptar esse parâmetro em `Hooks::POST_INIT` quando `Session::getCurrentInterface() === 'central'`, forçar `Session::setActiveTab('Central', 'Central$0')` (se `Grid::canViewOneDashboard()`) e redirecionar (`302`) para `Html::getPrefixedUrl('/front/central.php')` (URL limpa, sem loop).
 6. **Modularidade de CSS e cache-busting:**
-   - Separar folhas CSS por contexto em `public/css/` (`login-theme.css`, `helpdesk-home.css`, `form-renderer.css`, `admin-dashboard.css`, `tickets-search.css`) e incrementar `PLUGIN_<SLUG>_VERSION` em `setup.php` a cada alteração de asset para garantir invalidação automática de cache no navegador.
+   - Separar folhas CSS por contexto em `public/css/` (`login-theme.css`, `global-surfaces.css`, `helpdesk-home.css`, `form-renderer.css`, `admin-dashboard.css`, `tickets-search.css`, `ticket-form.css`, `mreporting.css`) e incrementar `PLUGIN_<SLUG>_VERSION` em `setup.php` a cada alteração de asset para garantir invalidação automática de cache no navegador.
+
+---
+
+## 7. Sobrescrita Oficial de Traduções (`GLPI_LOCAL_I18N_DIR`), JS Anônimo e `$CFG_GLPI` como `ConfigContainer`
+
+Padrões validados no plugin `incqsui` (`1.9.4`–`1.9.8`) para customizar textos, títulos de aba e comportamento pré-login sem tocar em nenhum arquivo core ou `.po/.mo`:
+
+1. **`$CFG_GLPI` é `Glpi\Config\ConfigContainer` (`implements \ArrayAccess`), NÃO `array`:**
+   - No GLPI 12 (`src/Glpi/Config/ConfigContainer.php`), `is_array($CFG_GLPI)` retorna **`false`**. Qualquer código de plugin que cheque `if (is_array($CFG_GLPI))` antes de ler/gravar `$CFG_GLPI['app_name']` (ou outra chave) falhará silenciosamente.
+   - Sempre escrever:
+     ```php
+     if (is_array($CFG_GLPI) || $CFG_GLPI instanceof \ArrayAccess) {
+         $CFG_GLPI['app_name'] = 'ServiceDesk';
+     }
+     ```
+   - Definir `app_name` em `plugin_init_<slug>()` e `Hooks::POST_INIT` atualiza automaticamente `<title>` (`templates/layout/parts/head.html.twig`), o rodapé automático de notificações (`NotificationTemplate.php`) e o emissor TOTP/2FA (`TOTPManager.php`).
+2. **Sobrescrita oficial de traduções via `GLPI_LOCAL_I18N_DIR` (`files/_locales/`):**
+   - `Session::loadLanguage()` e `Plugin::loadLang()` carregam automaticamente arquivos PHP (`Laminas\I18n\Translator\Loader\PhpArray`) em `GLPI_LOCAL_I18N_DIR/core_*/<lang>.php` (para o domínio `glpi`) e `GLPI_LOCAL_I18N_DIR/<plugin>_*/<lang>.php` (para domínios de plugins) **após** o `.mo` oficial, mesclando chaves via `array_replace` sem precisar de `msgfmt` e preservando a `pluralRule` do `.mo`.
+   - Suporta strings simples (`'Home' => 'Início'`) e plurais (`'GLPI Object' => ['Objeto do ServiceDesk', 'Objetos do ServiceDesk', 'Objetos do ServiceDesk']`).
+   - Ao auto-provisionar esses arquivos no volume persistente (em `install()` e no fast-path de 1 `stat()` em `POST_INIT`), invalidar o cache de traduções com `(new \Glpi\Cache\CacheManager())->getTranslationsCacheInstance()->clear()` e, em requisições web (`PHP_SAPI !== 'cli'`), chamar `Session::loadLanguage('', true)` para efeito imediato na primeira requisição; remover os arquivos e limpar o cache em `uninstall()`.
+3. **JavaScript em páginas anônimas (`Hooks::ADD_JAVASCRIPT_ANONYMOUS_PAGE`):**
+   - `page_card_notlogged.html.twig` (usado em Login, `/ReAuth/Prompt`, Recuperação de senha e 2FA) carrega scripts via `get_plugins_js_scripts_files(true)`.
+   - Registrar `$PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT_ANONYMOUS_PAGE]['<slug>'][] = 'js/login-theme.js';` **fora** de `if (Session::getLoginUserID())` para garantir execução tanto antes do login quanto em `/ReAuth/Prompt` (onde o usuário já possui sessão ativa).

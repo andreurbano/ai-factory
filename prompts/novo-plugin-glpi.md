@@ -27,7 +27,7 @@ Criar do zero um **novo plugin próprio para GLPI 12.0.3+** seguindo rigorosamen
 
 # Regras
 - Responda sempre em **português do Brasil**; identificadores de código (classes, métodos, tabelas, colunas) em **inglês**.
-- Nunca alterar arquivos core do GLPI; nunca hardcodear `/servicedesk_prd/` ou `/servicedesk120003/` em URLs (usar `Html::getPrefixedUrl()` / `$CFG_GLPI['root_doc']`), nunca chamar `Html::redirect()` dentro de `Hooks::POST_INIT` (roda no `PostBootEvent` antes do `HttpKernel`), e nunca gravar credenciais.
+- Nunca alterar arquivos core do GLPI; nunca hardcodear `/servicedesk_prd/` ou `/servicedesk120003/` em URLs (usar `Html::getPrefixedUrl()` / `$CFG_GLPI['root_doc']`); lembrar que no GLPI 12 `$CFG_GLPI` é `Glpi\Config\ConfigContainer` (`\ArrayAccess`, não `array`); usar `GLPI_LOCAL_I18N_DIR` para overrides de tradução e `Hooks::ADD_CSS_ANONYMOUS_PAGE` / `Hooks::ADD_JAVASCRIPT_ANONYMOUS_PAGE` fora de `Session::getLoginUserID()` para páginas pré-login e `/ReAuth/Prompt`; nunca chamar `Html::redirect()` dentro de `Hooks::POST_INIT` (roda no `PostBootEvent` antes do `HttpKernel`); e nunca gravar credenciais.
 
 # Formato de Saída
 - Árvore de arquivos criados com links clicáveis.

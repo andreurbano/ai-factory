@@ -113,3 +113,15 @@ No **GLPI 12.0.3+**, os assets estáticos de `pics/` ficam obrigatoriamente em *
 | Asset no Plugin | Finalidade e Portabilidade |
 | :--- | :--- |
 | `plugins/incqsui/public/img/logo_incqs_service_desk_C_pequeno.png` | Cópia versionada (`891×505`, ~82 KB) referenciada via caminho relativo `url("../img/logo_incqs_service_desk_C_pequeno.png")` em `public/css/login-theme.css` (`Hooks::ADD_CSS_ANONYMOUS_PAGE`). Substitui automaticamente o logo preto padrão do GLPI em `/ReAuth/Prompt`, Tela de Login, Recuperação de senha e 2FA/TOTP sem depender de prefixo `/servicedesk120003/` nem `/pics/` (100% portátil entre Apache local e container Nginx Docker). |
+
+---
+
+## 5. Avatares Institucionais (`~/ai-factory/assets/glpi-avatars/` e `GLPI_PICTURE_DIR`)
+
+Os avatares de contas institucionais do ServiceDesk ficam catalogados em `~/ai-factory/assets/glpi-avatars/` e replicados em `img/avatars/` e `plugins/incqsui/avatars/` no projeto `glpi_servicedesk_100028to120003`:
+
+| Arquivo | Usuário GLPI | Especificação | Destino Nativo (`GLPI_PICTURE_DIR`) |
+| :--- | :--- | :--- | :--- |
+| `glpi-avatars/2_incqs_superadmin_a2.png` + `2_incqs_superadmin_a2_min.png` | **`servicedesk`** (antigo `glpi`, `id = 2`, Super Administrador) | Emblema 3D do prédio radial octogonal INCQS integrado a escudo dourado-âmbar na paleta CRA (`512×512` principal + `200×200` miniatura `_min.png`) | `files/_pictures/a2/2_incqs_superadmin_a2[_min].png` (`glpi_users.picture = 'a2/2_incqs_superadmin_a2.png'`) |
+
+- **Padrão técnico GLPI 12:** armazenar em subpasta de 2 dígitos hexadecimais (`a2/`), manter o par `<id>_<slug>_<hex>.png` + `_min.png` (usado pelo `Toolbox::getPictureUrl()`), e manter cópia em `plugins/incqsui/avatars/` para auto-provisionamento automático em volumes persistentes Docker (`/mnt/media-files/cra2/files/_pictures/a2/`) via `plugin_incqsui_sync_illustrations()` + aplicação idempotente no `006.04-AplicarIconesCatalogoServicos.sh`.
