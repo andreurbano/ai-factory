@@ -8,7 +8,7 @@ Criar do zero um **novo plugin próprio para GLPI 12.0.3+** seguindo rigorosamen
 # Passos Obrigatórios
 1. **Validar Nativo vs Plugin:** antes de gerar arquivos, confirmar com base em `glpi-regras-negocio-catalogo.md` se a necessidade não é resolvida nativamente (Administração > Regras, Forms nativo, Fields ou CSS por Entidade).
 2. **Coletar/confirmar parâmetros essenciais** (pergunte se o usuário não informou):
-   - **Slug do plugin:** apenas letras minúsculas e números (`^[a-z0-9]+$`, ex.: `incqsrules`).
+   - **Slug do plugin:** apenas letras minúsculas e números, **sem underscore** (`Plugin::PLUGIN_KEY_PATTERN = '/^[a-z0-9]+$/i'`, ex.: `incqsrules`, `incqsequip`).
    - **Nome legível e objetivo de negócio.**
    - **Diretório destino:** padrão `/var/www/html/servicedesk120003/plugins/<slug>` ou diretório `plugins/<slug>` no workspace atual.
    - **Entidades alvo** e **direitos iniciais** (`ProfileRight`).
@@ -17,8 +17,8 @@ Criar do zero um **novo plugin próprio para GLPI 12.0.3+** seguindo rigorosamen
    - `setup.php` (versão `1.0.0`, requisitos GLPI `12.0.0`–`12.0.99` e PHP `8.3+`, `$PLUGIN_HOOKS['csrf_compliant']['<slug>'] = true;` — nunca usar `Hooks::CSRF_COMPLIANT`, removida na 12.0.3 — e registro condicional de hooks/menus; assets em `public/js/` registrados como `'js/...'` sem o prefixo `public/`).
    - `hook.php` (`install` / `uninstall` idempotentes usando `Migration`).
    - `composer.json` (PSR-4 `GlpiPlugin\<SlugCapitalizado>\` → `src/`).
-   - `src/Profile.php` (aba de permissões no cadastro de Perfis + `ProfileRight`).
-   - `src/Config.php` (configuração/feature flags por Entidade `entities_id` + `is_recursive`).
+   - `src/Profile.php` (aba de permissões no cadastro de Perfis + `ProfileRight`, com `Profile::install()` 100% idempotente checando `(profiles_id, name)` via `$DB->request()` antes de `$DB->insert()` para suportar `plugin:install --force` sem erro `1062`).
+   - `src/Config.php` (configuração/feature flags por Entidade `entities_id` + `is_recursive`; sempre tipar propriedades herdadas `public bool $dohistory` e `public static string $rightname`, e registrar `$CFG_GLPI['glpiitemtypetables'][$table] = $itemtype` caso o prefixo de tabela difira do slug).
    - `templates/` (base Twig com autoescape), `public/` (assets), `.gitignore` e `README.md` (arquitetura, tabelas, permissões, instalação CLI e rollback).
 5. **Validar imediatamente:**
    - Rodar `/usr/bin/php8.3 -l` em todos os arquivos `.php` gerados.

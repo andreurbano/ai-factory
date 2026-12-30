@@ -43,12 +43,16 @@ python3 ~/ai-factory/skills/monitor-tarefas-sysaid/scripts/gerar-sysaid-ops.py s
   - `100` `Agendado` | `101` `Aguardando Aprovação` | `102` `Aguardando Fornecedor` | `103` `Aguardando Solicitante` | `107` `Em Análise` | `111` `Encaminhado` | `121` `Aguardando Validação`
 
 ### Mapeamento de Campos (`GET /api/v1/sr/{id}` → `MonitorDeTarefas`)
-O JSON retorna `info: [{ key, value, valueCaption }, ...]`. Converta `DD-MM-YYYY HH:MM:SS` de `valueCaption` para `DD/MM/YYYY HH:MM:SS`:
-- `insert_time.valueCaption` → `DtSolicitacao` (col `C`)
+O JSON retorna `info: [{ key, value, valueCaption }, ...]` e o array `activities: [{ id, user, fromTime, toTime, description, ... }]`:
+- `insert_time.valueCaption` → `DtSolicitacao` (col `C`) *(converter `DD-MM-YYYY HH:MM:SS` → `DD/MM/YYYY HH:MM:SS`)*
 - `update_time.valueCaption` → `DtModificao` (col `D`)
 - `close_time.valueCaption` → `DtEncerramento` (col `E` — vazio `""` se `null`)
 - `due_date.valueCaption` → `DtPrazoSLA` (col `F`)
 - `status.valueCaption` (trim, exceto `" Pendente"`) → `Status` (col `H`)
+
+### Regras Críticas do Endpoint `/activity` (Validado via `OPTIONS`)
+- **`GET /api/v1/sr/{id}/activity` retorna `HTTP 405 Method Not Allowed`:** para listar atividades existentes (anti-duplicidade ou redistribuição), **sempre** ler o array `activities` retornado dentro de `GET /api/v1/sr/{id}` (cada item expõe `id` inteiro).
+- **Exclusão de atividades (`OPTIONS` retorna `Allow: DELETE,POST,OPTIONS`):** para remover atividades ao refazer/redistribuir horas, usar obrigatoriamente **`DELETE /api/v1/sr/{id}/activity?ids=<actId>`** (ou lista separada por vírgula). A rota `DELETE /api/v1/sr/{id}/activity/{actId}` retorna `HTTP 404`.
 
 ---
 
@@ -154,7 +158,7 @@ async ({ srId, userId = 25422, activities = [], statusId = null, solution = null
 
 ## 4. Padrão de Redação da Solução + Segurança
 - Sempre apresentar/confirmar o texto da **Solução** e o **Status final** com o usuário antes de enviar `PUT /api/v1/sr/{id}` (exceto no modo `100% autônomo` expressamente autorizado no `/ciclo-sysaid`).
-- Nunca encadear múltiplos comandos `gsheets` com `&&` ao sincronizar as 4 datas na planilha — usar sempre **1 único `gsheets mutate batch`** por operação para evitar timeouts de rede encadeados.
+- Nunca encadear múltiplos comandos `gsheets` com `&&` nem disparar chamadas `gsheets` em paralelo (evita timeout de 30s no handshake do sandbox do plugin) — usar sempre **1 chamada `gsheets mutate batch` por vez**, agrupando faixas contíguas no mesmo arquivo JSON.
 
 ```text
 Demanda concluída conforme solicitado.

@@ -9,6 +9,7 @@ Repositório central (*Prompt-as-Code*) para versionar, validar e compartilhar *
 ```text
 ai-factory/
 ├── assets/
+│   ├── glpi-avatars/               # Avatares institucionais (ex.: Super Administrador servicedesk)
 │   └── glpi-icons/                 # Banco de ícones SVG (100×100) organizados por tema/entidade INCQS
 │       ├── atendimento-formularios/
 │       ├── gestao-projetos/

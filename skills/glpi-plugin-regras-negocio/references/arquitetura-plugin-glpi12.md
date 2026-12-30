@@ -31,7 +31,10 @@ plugins/<slug>/                     # slug apenas [a-z0-9]+ (ex.: incqsrules)
 └── README.md                       # documentação técnica, tabelas, direitos e rollback
 ```
 
-> **Autoload nativo do GLPI 12:** em `src/Plugin.php` (`registerPluginAutoloader`), o GLPI registra automaticamente `GlpiPlugin\<UcfirstSlug>\` apontando para `plugins/<slug>/src/`. Evite misturar classes soltas em `inc/` em plugins novos.
+> **Autoload nativo e convenção de slug/tabelas do GLPI 12:**
+> - Em `src/Plugin.php`, o core valida o diretório do plugin com `Plugin::PLUGIN_KEY_PATTERN = '/^[a-z0-9]+$/i'` (underscores `_` são **rejeitados** com `"Invalid plugin directory"` — usar `incqsequip`, nunca `incqs_equip`).
+> - O autoloader registra automaticamente `GlpiPlugin\<UcfirstSlug>\` apontando para `plugins/<slug>/src/`. Evite misturar classes soltas em `inc/` em plugins novos.
+> - Se o prefixo das tabelas diferir do slug do plugin (ex.: plugin `incqsequip` gerenciando tabelas encurtadas `glpi_plugin_equip_*`), é obrigatório sobrescrever `public static function getTable($classname = null): string` em cada modelo **e** registrar o mapa reverso em `plugin_init_<slug>()` (`$CFG_GLPI['glpiitemtypetables'][$table] = $itemtype`, validando `is_array($CFG_GLPI) || $CFG_GLPI instanceof \ArrayAccess`) para que `getItemTypeForTable()`, histórico (`Log`) e buscas funcionem corretamente.
 
 ---
 

@@ -26,14 +26,14 @@ Automatizar o ciclo completo de registro e fechamento de entregas de desenvolvim
 4. **Classificação padrão (`Tarefas`):** usar o cache de `Tabelas` em `references/schema-planilha.md` (`" Pendente"` normalizado automaticamente por `gerar-payloads.py`).
 5. **Regras de horário (`Atividades`):** jornada **08:00–17:00**, **sem almoço 12:00–13:00** (**8h úteis/dia**), horas redondas (preferência por blocos de 2h), pulando fins de semana e feriados 2026. Vincular `Atividades.Id_Tarefa` ao `Tarefas.IdSYSAID`.
 6. **Velocidade e integridade no Google Sheets:**
-   - Usar `scripts/gerar-payloads.py` no lançamento inicial (`1 raw-batch` + chunks `batch_write_*.json` `<= 1,1 KB` em paralelo para evitar *TLS handshake timeout* / MTU no WSL2).
-   - **Nunca encadear vários comandos `gsheets` com `&&`**; rodar chunks pequenos em chamadas paralelas separadas.
+   - Usar `scripts/gerar-payloads.py` no lançamento inicial (`1 raw-batch` + chunks `batch_write_*.json` `<= 1,1 KB`).
+   - **Nunca encadear vários comandos `gsheets` com `&&` nem disparar múltiplos `gsheets` em paralelo** (disparos simultâneos podem gerar timeout de 30s no handshake do sandbox do plugin); executar **1 chamada `gsheets mutate batch` por vez**, agrupando faixas contíguas no mesmo arquivo JSON.
    - **Nunca sobrescrever** `N`, `Q` e `R` em `Tarefas` nem executar comandos destrutivos (`delete-sheet`, `delete-rows`, `clear`).
 7. **Velocidade e segurança no SYSAID e Teams (Combo Flash + Script-First):**
    - **Subagente `browser` sempre com `Model: "flash"`:** em tarefas operacionais de rotina (colagem HTML no Teams e `evaluate_script` no SYSAID), invocar o subagente `browser` explicitamente com `Model: "flash"` (3x–5x mais rápido!).
    - **SYSAID (sempre `gerar-sysaid-ops.py` + REST API v1 — ~2s/chamado!):** gerar o JS pronto localmente via `scripts/gerar-sysaid-ops.py` (`list-js` / `exec-js`, agrupando múltiplos chamados em `{"tickets": [...]}`) e executar em **1 único `evaluate_script`** na aba logada (**nunca** disparar 2 `evaluate_script` simultâneos para evitar competição de prompts de permissão!). **Nunca** navegar telas nem clicar no *DateTimePicker*, exceto em fallback se a API falhar.
    - **Teams:** digitar apenas as **2 `@menções` reais** e injetar `teams_body.html` em 1 passo; pausar antes de **Postar** salvo autorização explícita.
-   - **SYSAID segurança:** conferir anti-duplicidade antes de lançar atividades, nunca alterar `Status` nem gravar `Solução` sem aprovação explícita do usuário.
+   - **SYSAID segurança e endpoints validados:** conferir anti-duplicidade lendo o array `activities` dentro de `GET /api/v1/sr/{id}` (pois `GET /api/v1/sr/{id}/activity` retorna `HTTP 405`); para excluir/refazer atividades existentes usar `DELETE /api/v1/sr/{id}/activity?ids=<actId>` (pois `/activity/{actId}` retorna `404`); nunca alterar `Status` nem gravar `Solução` sem aprovação explícita do usuário.
 
 ## Fluxo 1 — Lançamento Rápido (`/lancar-tarefas`)
 1. **Coleta inicial em paralelo:** `git log -n 20 --date=iso --oneline` + 1 leitura das últimas linhas de `Tarefas!A:B` e `Atividades!A:C` (sem reler `Tabelas`).

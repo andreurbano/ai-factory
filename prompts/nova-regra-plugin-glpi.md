@@ -16,7 +16,7 @@ Guiar o desenho e a implementação completa de um **cadastro de regra de negóc
 3. **Conferir assinaturas no core GLPI 12 instalado** antes de gerar código PHP 8.3+ estrito.
 4. **Implementar de forma completa e segura:**
    - `Migration` idempotente (`tableExists`/`fieldExists`) integrada ao `hook.php`.
-   - Classe `CommonDBTM` com `$rightname`, `$dohistory = true`, `prepareInputForAdd`/`Update` (validando JSON com `json_validate()`), `rawSearchOptions()` e `showForm()` usando Twig (`@<slug>/*.html.twig`).
+   - Classe `CommonDBTM` com tipagem estrita PHP 8.3 (`public static string $rightname`, `public bool $dohistory = true`), mapa reverso `$CFG_GLPI['glpiitemtypetables'][$table] = $itemtype` (caso o prefixo de tabela difira do slug), `prepareInputForAdd`/`Update` (validando JSON com `json_validate()`), `rawSearchOptions()` e `showForm()` usando Twig (`@<slug>/*.html.twig`).
    - Endpoints `front/*.php` e `front/*.form.php` protegidos por `Session::checkRight()` e `$item->check(...)` (anti-IDOR).
    - Serviço de domínio (`src/Service/`) + adaptador fino de hook (`src/Hook/`) registrado em `setup.php`.
 5. **Validar e documentar:**

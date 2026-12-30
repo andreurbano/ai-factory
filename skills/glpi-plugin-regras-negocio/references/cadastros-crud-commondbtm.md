@@ -40,11 +40,13 @@ CREATE TABLE `glpi_plugin_incqsrules_ruledefinitions` (
 
 Pontos obrigatórios ao criar uma classe de cadastro (ex.: `src/RuleDefinition.php`):
 
-1. **Direito próprio (`$rightname`):**
+1. **Direito próprio (`$rightname`) e histórico (`$dohistory`) com tipagem estrita PHP 8.3 / GLPI 12:**
    ```php
-   public static $rightname = 'plugin_incqsrules_rule';
-   public $dohistory = true; // registra toda alteração automaticamente em glpi_logs
+   // OBRIGATÓRIO tipar exatamente como CommonGLPI::$rightname (string) e CommonDBTM::$dohistory (bool)
+   public static string $rightname = 'plugin_incqsrules_rule';
+   public bool $dohistory = true; // registra toda alteração automaticamente em glpi_logs
    ```
+   *(Declarações sem tipo causam `PHP Fatal error: Compile Error` ao instalar/carregar o plugin no GLPI 12.0.3+.)*
 2. **Atribuição de Entidade e Herança:**
    - Habilitar `$this->isEntityAssign()` (herdando `CommonDBTM` com coluna `entities_id` e `is_recursive`).
    - Ao buscar regras aplicáveis para um item na Entidade `$entity_id`, usar `getEntitiesRestrictCriteria(self::getTable(), 'entities_id', $entity_id, true)` (o quarto parâmetro `true` inclui regras marcadas como `is_recursive = 1` nas Entidades ancestrais, respeitando a árvore `FIOCRUZ > INCQS > Departamento`).
@@ -64,9 +66,9 @@ Pontos obrigatórios ao criar uma classe de cadastro (ex.: `src/RuleDefinition.p
 
 ## 3. Direitos por Perfil (`src/Profile.php` + `ProfileRight`)
 
-1. Em `Profile::install()`:
-   - Chamar `ProfileRight::addProfileRights([RuleDefinition::$rightname])`.
-   - Conceder `ALLSTANDARDRIGHT` apenas ao perfil Super-Admin (ou perfil explicitamente solicitado), mantendo demais perfis sem acesso por padrão (*deny by default*).
+1. Em `Profile::install()` (**idempotente para `plugin:install --force`**):
+   - **Armadilha crítica do GLPI 12:** `ProfileRight::addProfileRights()` **não** é idempotente quando o plugin é reinstalado com `bin/console plugin:install <slug> --force` e lança `MySQL statement error: Duplicate entry '<profile>-<right>' for key 'glpi_profilerights.unicity' (1062)`.
+   - Sempre percorrer os perfis existentes e checar `(profiles_id, name)` via `$DB->request(['FROM' => 'glpi_profilerights', 'WHERE' => ['profiles_id' => $pid, 'name' => $right]])` antes de executar `$DB->insert()`, concedendo `ALLSTANDARDRIGHT` apenas ao perfil Super-Admin (`id = 4` ou perfis explicitamente solicitados) e `0` aos demais (*deny by default*).
 2. Em `Profile::uninstall()`:
    - Remover todos os direitos registrados via `ProfileRight::deleteProfileRights([RuleDefinition::$rightname])`.
 3. Nos endpoints `front/` e `ajax/`:
