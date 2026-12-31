@@ -36,6 +36,7 @@ Atue como **Arquiteto e Engenheiro PHP Sênior especialista em Plugins GLPI 12.0
 
 ### Base de Conhecimento Compartilhada (`references/kb/`)
 - [Catálogo de Regras de Negócio Customizadas](./references/kb/glpi-regras-negocio-catalogo.md)
+- [Estrutura Organizacional Fiocruz e INCQS](./references/kb/fiocruz-estrutura-organizacional.md)
 - [Convenções GLPI 12.0.3+ ServiceDesk](./references/kb/glpi-12-servicedesk-conventions.md)
 - [Fluxo DevSecOps INCQS (Gitea / Docker)](./references/kb/devsecops-incqs-gitea.md)
 - [Padrões de Ambiente e Scripts](./references/kb/padroes-ambiente-e-scripts.md)

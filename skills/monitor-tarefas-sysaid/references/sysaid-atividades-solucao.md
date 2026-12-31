@@ -25,7 +25,7 @@ python3 ~/ai-factory/skills/monitor-tarefas-sysaid/scripts/gerar-sysaid-ops.py s
 ---
 
 ## 1. Pré-requisito de Conexão no Chrome (WSL)
-- O agente `/browser` conecta via `/home/urbano/.config/google-chrome/DevToolsActivePort` (Chrome aberto no perfil padrão com `google-chrome &` e checkbox marcado em `chrome://inspect/#remote-debugging`).
+- O agente `/browser` conecta via `/home/urbano/.config/google-chrome/DevToolsActivePort` (Chrome aberto no perfil padrão com `nohup google-chrome >/dev/null 2>&1 & disown` — silenciando logs inofensivos de `/run/dbus/system_bus_socket` no WSL2 — e checkbox marcado em `chrome://inspect/#remote-debugging`).
 - A aba `https://centraldeservicos.fiocruz.br/` deve estar autenticada (se a API retornar `401`/`403` ou HTML de login, **pare imediatamente** e peça ao usuário para fazer login).
 
 ---
@@ -43,16 +43,27 @@ python3 ~/ai-factory/skills/monitor-tarefas-sysaid/scripts/gerar-sysaid-ops.py s
   - `100` `Agendado` | `101` `Aguardando Aprovação` | `102` `Aguardando Fornecedor` | `103` `Aguardando Solicitante` | `107` `Em Análise` | `111` `Encaminhado` | `121` `Aguardando Validação`
 
 ### Mapeamento de Campos (`GET /api/v1/sr/{id}` → `MonitorDeTarefas`)
-O JSON retorna `info: [{ key, value, valueCaption }, ...]` e o array `activities: [{ id, user, fromTime, toTime, description, ... }]`:
+O JSON retorna `info: [{ key, value, valueCaption }, ...]` onde as atividades ficam no item `key === 'activities'` (`sr.info.find(x => x.key === 'activities')?.value || []` — **não** em `sr.activities` no nível raiz):
 - `insert_time.valueCaption` → `DtSolicitacao` (col `C`) *(converter `DD-MM-YYYY HH:MM:SS` → `DD/MM/YYYY HH:MM:SS`)*
 - `update_time.valueCaption` → `DtModificao` (col `D`)
 - `close_time.valueCaption` → `DtEncerramento` (col `E` — vazio `""` se `null`)
 - `due_date.valueCaption` → `DtPrazoSLA` (col `F`)
 - `status.valueCaption` (trim, exceto `" Pendente"`) → `Status` (col `H`)
 
-### Regras Críticas do Endpoint `/activity` (Validado via `OPTIONS`)
-- **`GET /api/v1/sr/{id}/activity` retorna `HTTP 405 Method Not Allowed`:** para listar atividades existentes (anti-duplicidade ou redistribuição), **sempre** ler o array `activities` retornado dentro de `GET /api/v1/sr/{id}` (cada item expõe `id` inteiro).
-- **Exclusão de atividades (`OPTIONS` retorna `Allow: DELETE,POST,OPTIONS`):** para remover atividades ao refazer/redistribuir horas, usar obrigatoriamente **`DELETE /api/v1/sr/{id}/activity?ids=<actId>`** (ou lista separada por vírgula). A rota `DELETE /api/v1/sr/{id}/activity/{actId}` retorna `HTTP 404`.
+### Regras Críticas do Endpoint `/activity` (Validado em Produção)
+- **`GET /api/v1/sr/{id}/activity` retorna `HTTP 405 Method Not Allowed`:** para listar atividades existentes (anti-duplicidade ou redistribuição), **sempre** ler `sr.info.find(x => x.key === 'activities')?.value || []` dentro de `GET /api/v1/sr/{id}` (cada item expõe `id` inteiro). **Nunca** buscar genericamente por `Array.isArray(x.value)` porque `sr.info` também contém `childs: []`.
+- **Exclusão de atividades (`OPTIONS` retorna `Allow: DELETE,POST,OPTIONS`):** para remover atividades ao refazer/redistribuir horas (inclusive em chamados já no status `110`), enviar **1 requisição por atividade**:
+  ```javascript
+  await fetch(`/api/v1/sr/${srId}/activity`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: Number(actId) })
+  });
+  ```
+  - `?ids=<actId>` retorna **`HTTP 500`** (`message: null`);
+  - array JSON `[actId]` retorna **`HTTP 400`** (*Cannot deserialize `ServiceRequestActivity` out of `START_ARRAY`*);
+  - rota `DELETE /api/v1/sr/{id}/activity/{actId}` retorna **`HTTP 404`**.
 
 ---
 

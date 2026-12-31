@@ -19,6 +19,7 @@ ai-factory/
 │       └── tecnologia-informacao/
 ├── knowledge-base/                 # Fonte única da verdade (regras, padrões, convenções)
 │   ├── devsecops-incqs-gitea.md
+│   ├── fiocruz-estrutura-organizacional.md
 │   ├── glpi-12-servicedesk-conventions.md
 │   ├── glpi-ajudaharpya-conventions.md
 │   ├── glpi-banco-icones-imagens.md

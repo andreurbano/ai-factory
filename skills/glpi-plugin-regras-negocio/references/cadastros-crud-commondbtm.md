@@ -55,9 +55,15 @@ Pontos obrigatórios ao criar uma classe de cadastro (ex.: `src/RuleDefinition.p
    - Rejeitar entrada inválida retornando `false` + `Session::addMessageAfterRedirect(..., false, ERROR)`.
 4. **Renderização com Twig (`showForm`):**
    - Usar `TemplateRenderer::getInstance()->display('@incqsrules/ruledefinition.form.html.twig', [...])`, herdando `@glpi/generic_show_form.html.twig` ou blocos oficiais de `components/form/fields_macros.html.twig`.
+   - **Armadilha crítica do `components/form/header.html.twig`:** em templates Twig customizados de plugins que chamam `{{ include('components/form/header.html.twig') }}` (quando `showForm()` passa `'in_twig' => true` em `initForm()`), definir obrigatoriamente **antes do `include`**:
+     ```twig
+     {% set no_header = no_header|default(not item.isNewItem() and not _get._in_modal|default(false)) %}
+     ```
+     Sem essa linha, em registros existentes (`!isNewItem()`) o `header.html.twig` renderiza um segundo cabeçalho `h2` duplicado **e** avalia `open_form = false`, fazendo o `<form id="main-form">` desaparecer da página (botões *Salvar/Excluir* param de submeter!).
    - Conferir sempre as assinaturas exatas em `src/CommonDBTM.php` do GLPI 12.0.3 antes de sobrescrever `showForm(int $ID, array $options = [])`.
 5. **Busca nativa (`rawSearchOptions()`):**
    - Expor colunas essenciais (`id`, `name`, `rule_code`, `target_itemtype`, `priority`, `is_active`, `entities_id`, `is_recursive`, `date_mod`) com IDs únicos e estáveis (evitando colisão com IDs reservados do core).
+   - **Armadilha de chave duplicada `'86'`:** no GLPI 12, `CommonDBTM::rawSearchOptions()` já registra automaticamente `'id' => 86` (`is_recursive`) quando a tabela possui a coluna. Subclasses que fazem `$tab = parent::rawSearchOptions()` **não** devem re-adicionar `'id' => '86'` (dispara `User Warning: Duplicate key '86'`).
    - Permite filtros salvos, exportação CSV/PDF e `MassiveAction` nativamente sem código extra.
 6. **Abas integradas (`getTabNameForItem` / `displayTabContentForItem`):**
    - Anexar aba administrativa em `Entity` (para ver/configurar regras daquele departamento) e em `Profile` (para permissões do plugin).

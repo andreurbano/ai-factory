@@ -28,15 +28,22 @@ Convenções de versionamento, branches e publicação para desenvolvimento/homo
    - Gera dump consistente (`utf8mb4`, `--single-transaction`, routines, triggers) do banco local `servicedesk_prd` e importa no destino.
    - Aplica ajustes pós-importação para ambiente containerizado (docroot `/`): reescreve `/servicedesk_prd/pics/` → `/pics/` em `glpi_entities.custom_css_code` e opcionalmente atualiza `url_base` / `url_base_api` (`DEV_URL_BASE`).
 
-## Publicação para Ambiente de Desenvolvimento — GLPI 12.0.3+ (`090.01` / `091.01`)
+## Publicação para Ambiente de Desenvolvimento — GLPI 12.0.3+ (`090.00` / `090.01` / `090.02` / `091.01`)
 
-Projeto versionado em `https://gitea.incqs.fiocruz.br/incqs/glpi_servicedesk_100028to120003.git` (publicando código em `incqs/servicedesk.git`):
+Projeto versionado em `https://gitea.incqs.fiocruz.br/incqs/glpi_servicedesk_100028to120003.git` (publicando código em `incqs/servicedesk.git`).
 
+> **Separação estrita entre pipeline local (`root`) e publicação Git/Gitea (usuário comum):**
+> O orquestrador `000.00-ExecutarTodosScripts.sh` executa apenas os passos locais (`001.*` → `006.*`) com `BLOQUEAR_GIT_GITEA=1` ativo por padrão (lista de bloqueio para `090.*`/`091.*`/`092.*`/`099.*`, shim `git` bloqueador no `PATH`, `unset GITEA_*` e auditoria *read-only* `git --no-optional-locks` ANTES × DEPOIS). Para publicar no Gitea automaticamente, usar o orquestrador separado **`090.00-PublicarGiteaCompleto.sh`** sem `sudo`.
+
+0. **`090.00-PublicarGiteaCompleto.sh` (Orquestrador unificado de publicação no Gitea — sem `sudo`):**
+   - Bloqueia execução como `root`/`sudo` (`EUID == 0`) e valida que a branch de trabalho não seja `main`/`staging`/`production`.
+   - Encadeia em um único comando: **`090.01`** (sincronizar código + commit + push na branch temporária) → **`090.02`** (criar Pull Request idempotente na API v1 para `main`) → **`091.01`** (opcional, somente com `ATUALIZAR_BD_DEV=1`).
+   - Suporta `DRY_RUN=1`, `EXECUTAR_090_01=0|1`, `EXECUTAR_090_02=0|1`, `ATUALIZAR_BD_DEV=0|1`, `GITEA_BRANCH=...` e `BRANCH_DESTINO=...`.
 1. **`090.01-ClonarAtualizarRepoGitea.sh` (Código GLPI 12.0.3 + `inc/downstream.php`):**
    - **Executar sempre sem `sudo`/`root`:** o script bloqueia `EUID == 0` para garantir uso de `~/.gitconfig` (autor correto) e `~/.git-credentials` (autenticação HTTPS no Gitea) sem deixar a pasta como `root:root`.
    - Substitui 100% do código legado GLPI 10 pelo GLPI `12.0.3` (de `/var/www/html/servicedesk120003`) via `rsync --delete` (com `--exclude='.git'` e `--exclude='/inc/downstream.php'`), preservando intacta a infraestrutura Docker/CI (`.gitea`, `Dockerfile` PHP 8.5, `.dockerignore`, `docker-entrypoint.sh`, `nginx/`, `README.md`, `inc/downstream.php`) e ignorando `config/` e `files/`.
    - Preserva `inc/downstream.php` existente em `origin/main` (incluindo `GLPI_TRUSTED_REVERSE_PROXIES = ['REMOTE_ADDR']` e `GLPI_REVERSE_PROXY_HEADERS = ['X-Forwarded-For', 'X-Forwarded-Proto']` do Nginx Proxy Manager) e gera o template completo (`GLPI_CONFIG_DIR`, `GLPI_VAR_DIR`, proxy reverso HTTPS e `GLPI_AJAX_DASHBOARD = false`) apenas caso o arquivo não exista.
-   - Sincroniza `plugins/fields`, `plugins/mreporting` (`1.11.1`) e `plugins/incqsui/` (`v1.9.0+`) + os 19 SVGs embutidos (`plugins/incqsui/illustrations/`).
+   - Sincroniza `plugins/fields`, `plugins/mreporting` (`1.11.1`), `plugins/incqsui/` (`v1.9.15+`, com os 19 SVGs em `illustrations/` e avatares em `avatars/`) e `plugins/incqsequip/` (`v1.1.1+`).
    - **Idempotência de branch DevSecOps:** verifica `refs/remotes/origin/$GITEA_BRANCH` e faz `git switch -c "$GITEA_BRANCH" --track "origin/$GITEA_BRANCH"` (ou `git pull --ff-only` se local), evitando rejeição `non-fast-forward` em reexecuções com `RECLONAR_DO_ZERO=1`.
    - Bloqueia push direto em `main`/`staging`/`production`, valida ausência de segredos, `.git` aninhados e alterações em arquivos de infra protegidos.
 2. **`090.02-PromoverBranchPullRequestGitea.sh` (Promoção controlada via Pull Request na API v1 do Gitea):**

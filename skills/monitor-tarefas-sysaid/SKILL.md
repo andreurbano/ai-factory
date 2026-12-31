@@ -9,7 +9,7 @@ Automatizar o ciclo completo de registro e fechamento de entregas de desenvolvim
 
 ## Pré-requisitos do Ambiente
 - **Google Sheets:** plugin `gsheets` conectado (`gsheets --version`). Ler a skill `gsheets` antes de executar mutações.
-- **Chrome DevTools (`/browser`):** Chrome aberto no perfil padrão (`google-chrome &`) com `chrome://inspect/#remote-debugging` ativado (`/home/urbano/.config/google-chrome/DevToolsActivePort`), logado em `https://teams.cloud.microsoft/` e/ou `https://centraldeservicos.fiocruz.br/`.
+- **Chrome DevTools (`/browser`):** Chrome aberto no perfil padrão (`nohup google-chrome >/dev/null 2>&1 & disown` no WSL2, silenciando avisos inofensivos de D-Bus) com `chrome://inspect/#remote-debugging` ativado (`/home/urbano/.config/google-chrome/DevToolsActivePort`), logado em `https://teams.cloud.microsoft/` e/ou `https://centraldeservicos.fiocruz.br/`.
 
 ## Carregamento Progressivo (Progressive Disclosure)
 - Cache de `Tabelas`, schema completo e pipeline rápido em 2 gravações: [references/schema-planilha.md](./references/schema-planilha.md)
@@ -33,7 +33,7 @@ Automatizar o ciclo completo de registro e fechamento de entregas de desenvolvim
    - **Subagente `browser` sempre com `Model: "flash"`:** em tarefas operacionais de rotina (colagem HTML no Teams e `evaluate_script` no SYSAID), invocar o subagente `browser` explicitamente com `Model: "flash"` (3x–5x mais rápido!).
    - **SYSAID (sempre `gerar-sysaid-ops.py` + REST API v1 — ~2s/chamado!):** gerar o JS pronto localmente via `scripts/gerar-sysaid-ops.py` (`list-js` / `exec-js`, agrupando múltiplos chamados em `{"tickets": [...]}`) e executar em **1 único `evaluate_script`** na aba logada (**nunca** disparar 2 `evaluate_script` simultâneos para evitar competição de prompts de permissão!). **Nunca** navegar telas nem clicar no *DateTimePicker*, exceto em fallback se a API falhar.
    - **Teams:** digitar apenas as **2 `@menções` reais** e injetar `teams_body.html` em 1 passo; pausar antes de **Postar** salvo autorização explícita.
-   - **SYSAID segurança e endpoints validados:** conferir anti-duplicidade lendo o array `activities` dentro de `GET /api/v1/sr/{id}` (pois `GET /api/v1/sr/{id}/activity` retorna `HTTP 405`); para excluir/refazer atividades existentes usar `DELETE /api/v1/sr/{id}/activity?ids=<actId>` (pois `/activity/{actId}` retorna `404`); nunca alterar `Status` nem gravar `Solução` sem aprovação explícita do usuário.
+   - **SYSAID segurança e endpoints validados:** conferir anti-duplicidade lendo `sr.info.find(x => x.key === 'activities')?.value || []` dentro de `GET /api/v1/sr/{id}` (**não** `sr.activities` no topo e nunca buscar genericamente `Array.isArray(x.value)` porque `sr.info` também traz `childs: []`; `GET /api/v1/sr/{id}/activity` retorna `HTTP 405`); para excluir/refazer atividades existentes usar `DELETE /api/v1/sr/{id}/activity` com corpo JSON `{"id": <actId>}` e header `Content-Type: application/json` (`?ids=<actId>` retorna `500`, array `[ids]` retorna `400` e `/activity/{actId}` retorna `404`); nunca alterar `Status` nem gravar `Solução` sem aprovação explícita do usuário.
 
 ## Fluxo 1 — Lançamento Rápido (`/lancar-tarefas`)
 1. **Coleta inicial em paralelo:** `git log -n 20 --date=iso --oneline` + 1 leitura das últimas linhas de `Tarefas!A:B` e `Atividades!A:C` (sem reler `Tabelas`).
